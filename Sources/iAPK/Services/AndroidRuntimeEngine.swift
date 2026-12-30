@@ -21,6 +21,12 @@ final class AndroidRuntimeEngine: ObservableObject {
     @Published private(set) var keyboardRequested: Bool = false
 
     var onLog: ((LogEntry) -> Void)?
+    /// Called on the VM thread when the engine loop ends (clean or guest crash).
+    var onSessionEnded: (() -> Void)?
+
+    private func breadcrumb(_ message: String, priority: Int32 = 4) {
+        onLog?(LogEntry(timestamp: Date(), priority: priority, tag: "iAPK", message: message))
+    }
 
     private enum Command {
         case touch(action: Int32, x: Float, y: Float)
@@ -175,10 +181,8 @@ final class AndroidRuntimeEngine: ObservableObject {
                 let engine = Unmanaged<AndroidRuntimeEngine>.fromOpaque(ctx).takeUnretainedValue()
                 let tag = tagPtr.map { String(cString: $0) } ?? "Android"
                 let msg = msgPtr.map { String(cString: $0) } ?? ""
-                let entry = LogEntry(timestamp: Date(), priority: prio, tag: tag, message: msg)
-                DispatchQueue.main.async {
-                    engine.onLog?(entry)
-                }
+                // Direct call: AppState persists synchronously, then hops to main for UI.
+                engine.onLog?(LogEntry(timestamp: Date(), priority: prio, tag: tag, message: msg))
             },
             on_event: { ctx, kind, payloadPtr in
                 guard let ctx else { return }
@@ -195,6 +199,7 @@ final class AndroidRuntimeEngine: ObservableObject {
             }
         )
 
+        breadcrumb("engine_create: system=\(systemDir) data=\(dataDir) apk=\(apkGuestPath) \(width)x\(height)@\(dpi)dpi ram=\(settings.ramBudget.rawValue)MB net=\(settings.networkEnabled)")
         var errorPtr: UnsafeMutablePointer<CChar>?
         let handle: OpaquePointer? = systemDir.withCString { cSys in
             dataDir.withCString { cData in
@@ -225,11 +230,14 @@ final class AndroidRuntimeEngine: ObservableObject {
         guard let engine = handle else {
             let errMsg = errorPtr.map { String(cString: $0) } ?? "Không khởi động được Android 11 runtime."
             if let errorPtr { iapk_free_string(errorPtr) }
+            breadcrumb("engine_create FAILED: \(errMsg)", priority: 6)
+            onSessionEnded?()
             DispatchQueue.main.async {
                 self.state = .crashed(errMsg)
             }
             return
         }
+        breadcrumb("engine_create OK — vào vòng step")
 
         DispatchQueue.main.async {
             self.state = .running
@@ -275,6 +283,7 @@ final class AndroidRuntimeEngine: ObservableObject {
 
             let waitMs = iapk_engine_step(engine, 12.0)
             if waitMs < 0 {
+                breadcrumb("engine_step kết thúc (exit/crash phía guest)", priority: 5)
                 break
             }
 
@@ -299,6 +308,8 @@ final class AndroidRuntimeEngine: ObservableObject {
         }
 
         iapk_engine_destroy(engine)
+        breadcrumb("engine_destroy xong")
+        onSessionEnded?()
         audioEngine.stop()
 
         DispatchQueue.main.async {

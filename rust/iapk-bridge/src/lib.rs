@@ -107,6 +107,42 @@ unsafe fn cstr_to_string(p: *const c_char) -> String {
     CStr::from_ptr(p).to_string_lossy().into_owned()
 }
 
+/// Last Rust panic message, captured by the panic hook so a crash reports
+/// *what* panicked instead of a generic string (the hook output itself goes
+/// to stderr, which nobody sees on iOS).
+static LAST_PANIC: OnceLock<Mutex<String>> = OnceLock::new();
+
+fn install_panic_hook() {
+    static HOOK: OnceLock<()> = OnceLock::new();
+    HOOK.get_or_init(|| {
+        std::panic::set_hook(Box::new(|info| {
+            let payload = if let Some(s) = info.payload().downcast_ref::<&str>() {
+                s.to_string()
+            } else if let Some(s) = info.payload().downcast_ref::<String>() {
+                s.clone()
+            } else {
+                "unknown panic payload".to_string()
+            };
+            let location = info
+                .location()
+                .map(|l| format!(" at {}:{}:{}", l.file(), l.line(), l.column()))
+                .unwrap_or_default();
+            let slot = LAST_PANIC.get_or_init(|| Mutex::new(String::new()));
+            if let Ok(mut guard) = slot.lock() {
+                *guard = format!("{payload}{location}");
+            }
+        }));
+    });
+}
+
+fn last_panic_message() -> String {
+    LAST_PANIC
+        .get()
+        .and_then(|m| m.lock().ok().map(|g| g.clone()))
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "unknown Rust panic".to_string())
+}
+
 fn write_error(error_out: *mut *mut c_char, msg: &str) {
     if error_out.is_null() {
         return;
@@ -189,6 +225,7 @@ pub unsafe extern "C" fn iapk_engine_create(
         return std::ptr::null_mut();
     }
 
+    install_panic_hook();
     let cfg = &*config;
     let cbs = *callbacks;
 
@@ -269,7 +306,7 @@ pub unsafe extern "C" fn iapk_engine_create(
             std::ptr::null_mut()
         }
         Err(_) => {
-            write_error(error_out, "Rust panic while booting Android runtime");
+            write_error(error_out, &format!("Rust panic while booting Android runtime: {}", last_panic_message()));
             std::ptr::null_mut()
         }
     }
@@ -328,7 +365,7 @@ pub unsafe extern "C" fn iapk_engine_step(engine: *mut IapkEngine, max_ms: f64) 
         Ok(ms) => ms,
         Err(_) => {
             eng.exited = true;
-            emit_event(&eng.callbacks, IAPK_EVENT_CRASH, "VM runtime panic");
+            emit_event(&eng.callbacks, IAPK_EVENT_CRASH, &format!("VM runtime panic: {}", last_panic_message()));
             -1.0
         }
     }
@@ -336,8 +373,24 @@ pub unsafe extern "C" fn iapk_engine_step(engine: *mut IapkEngine, max_ms: f64) 
 
 #[no_mangle]
 pub unsafe extern "C" fn iapk_engine_touch(engine: *mut IapkEngine, action: i32, x: f32, y: f32) {
-    if !engine.is_null() {
-        (*engine).machine.touch(action, x, y);
+    guard_ffi(engine, |eng| eng.machine.touch(action, x, y));
+}
+
+/// Run an FFI call catching Rust panics; on panic, mark exited and emit a
+/// crash event carrying the panic message instead of aborting the app.
+unsafe fn guard_ffi(engine: *mut IapkEngine, f: impl FnOnce(&mut IapkEngine)) {
+    if engine.is_null() {
+        return;
+    }
+    install_panic_hook();
+    let eng = &mut *engine;
+    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(eng))).is_err() {
+        eng.exited = true;
+        emit_event(
+            &eng.callbacks,
+            IAPK_EVENT_CRASH,
+            &format!("VM runtime panic: {}", last_panic_message()),
+        );
     }
 }
 
@@ -350,9 +403,7 @@ pub unsafe extern "C" fn iapk_engine_wheel(
     dy: f32,
     notch: bool,
 ) {
-    if !engine.is_null() {
-        (*engine).machine.wheel(x, y, dx, dy, notch);
-    }
+    guard_ffi(engine, |eng| eng.machine.wheel(x, y, dx, dy, notch));
 }
 
 #[no_mangle]
@@ -362,40 +413,34 @@ pub unsafe extern "C" fn iapk_engine_key(
     keycode: i32,
     meta: i32,
 ) {
-    if !engine.is_null() {
-        (*engine).machine.key(action, keycode, meta);
-    }
+    guard_ffi(engine, |eng| eng.machine.key(action, keycode, meta));
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn iapk_engine_text(engine: *mut IapkEngine, utf8_text: *const c_char) {
-    if !engine.is_null() && !utf8_text.is_null() {
+    if !utf8_text.is_null() {
         let s = cstr_to_string(utf8_text);
-        (*engine).machine.text(&s);
+        guard_ffi(engine, |eng| eng.machine.text(&s));
     }
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn iapk_engine_compose(engine: *mut IapkEngine, utf8_text: *const c_char) {
-    if !engine.is_null() && !utf8_text.is_null() {
+    if !utf8_text.is_null() {
         let s = cstr_to_string(utf8_text);
-        (*engine).machine.compose(&s);
+        guard_ffi(engine, |eng| eng.machine.compose(&s));
     }
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn iapk_engine_rotate(engine: *mut IapkEngine, orientation: *const c_char) {
-    if !engine.is_null() {
-        let s = cstr_to_string(orientation);
-        (*engine).machine.turn(&s);
-    }
+    let s = cstr_to_string(orientation);
+    guard_ffi(engine, |eng| eng.machine.turn(&s));
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn iapk_engine_set_fps(engine: *mut IapkEngine, fps: u32) {
-    if !engine.is_null() {
-        (*engine).machine.fps(fps);
-    }
+    guard_ffi(engine, |eng| eng.machine.fps(fps));
 }
 
 #[no_mangle]
@@ -414,16 +459,12 @@ pub unsafe extern "C" fn iapk_engine_set_audio(engine: *mut IapkEngine, enabled:
 
 #[no_mangle]
 pub unsafe extern "C" fn iapk_engine_sync_storage(engine: *mut IapkEngine) {
-    if !engine.is_null() {
-        (*engine).machine.vm.ext.files.fs.sync();
-    }
+    guard_ffi(engine, |eng| eng.machine.vm.ext.files.fs.sync());
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn iapk_engine_gc(engine: *mut IapkEngine) {
-    if !engine.is_null() {
-        (*engine).machine.vm.gc(true);
-    }
+    guard_ffi(engine, |eng| eng.machine.vm.gc(true));
 }
 
 #[no_mangle]

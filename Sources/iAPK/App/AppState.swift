@@ -11,6 +11,7 @@ final class AppState: ObservableObject {
     @Published var selectedTab: Tab = .library
     @Published var toastMessage: String?
 
+    let logStore = LogStore()
     let imageManager = SystemImageManager()
     let libraryStore = APKLibraryStore()
     let runtime = AndroidRuntimeEngine()
@@ -32,14 +33,51 @@ final class AppState: ObservableObject {
             self.settings = AppSettings()
         }
 
+        // Show the previous session's log first — after a native crash this
+        // is the only place the last lines survive.
+        let crashed = logStore.previousSessionCrashed
+        for line in logStore.tailLines() {
+            logs.append(LogEntry(timestamp: Date(), priority: Self.priority(ofRawLine: line), tag: "log", message: line))
+        }
+        if crashed {
+            selectedTab = .logs
+        }
+        logStore.rotateIfNeeded()
+        logStore.markSessionClean()
+        appendLog(LogEntry(
+            timestamp: Date(),
+            priority: crashed ? 7 : 4,
+            tag: "iAPK",
+            message: crashed
+                ? "=== Mở lại sau khi phiên trước bị crash/kết thúc bất thường — log phía trên là của phiên đó ==="
+                : "=== iAPK khởi động ==="
+        ))
+
         runtime.onLog = { [weak self] entry in
+            // Persist synchronously on the emitting (VM) thread first, so a
+            // native crash right after this line cannot lose it.
+            self?.logStore.append(entry)
             Task { @MainActor [weak self] in
-                self?.appendLog(entry)
+                self?.appendLog(entry, persist: false)
             }
+        }
+        runtime.onSessionEnded = { [weak self] in
+            self?.logStore.markSessionClean()
         }
     }
 
-    func appendLog(_ entry: LogEntry) {
+    private static func priority(ofRawLine line: String) -> Int32 {
+        if line.contains("FATAL/") { return 7 }
+        if line.contains(" E/") { return 6 }
+        if line.contains(" W/") { return 5 }
+        if line.contains(" D/") { return 3 }
+        return 4
+    }
+
+    func appendLog(_ entry: LogEntry, persist: Bool = true) {
+        if persist {
+            logStore.append(entry)
+        }
         logs.append(entry)
         if logs.count > maxLogEntries {
             logs.removeFirst(logs.count - maxLogEntries)
@@ -48,17 +86,12 @@ final class AppState: ObservableObject {
 
     func clearLogs() {
         logs.removeAll()
+        logStore.clear()
     }
 
     func exportLogFileURL() -> URL? {
-        let text = logs.map(\.formattedLine).joined(separator: "\n")
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("iAPK-logcat.txt")
-        do {
-            try text.write(to: url, atomically: true, encoding: .utf8)
-            return url
-        } catch {
-            return nil
-        }
+        // The persistent file already holds every session, crash included.
+        logStore.fileURL
     }
 
     func launch(_ app: InstalledAPK) {
@@ -67,11 +100,15 @@ final class AppState: ObservableObject {
             return
         }
         libraryStore.markLaunched(app)
+        logStore.markSessionRunning("\(app.displayName) (\(app.packageName))")
+        appendLog(LogEntry(timestamp: Date(), priority: 4, tag: "iAPK",
+                           message: "Chạy APK: \(app.displayName) (\(app.packageName)) guestPath=\(app.guestPath)"))
         activeApp = app
     }
 
     func closeActiveApp() {
         runtime.stop()
+        logStore.markSessionClean()
         activeApp = nil
     }
 
