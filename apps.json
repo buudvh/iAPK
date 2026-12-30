@@ -15,6 +15,15 @@
       "versions": [
         {
           "version": "0.1.0",
+          "buildVersion": "7",
+          "date": "2026-12-30T17:02:19Z",
+          "localizedDescription": "fix(log): persistent crash-proof logcat + real Rust panic messages\n\nDevice test: running an APK crashed the app and no log was visible. Logs lived only in memory and arrived via the main queue, so a native crash took them all. Now: LogStore appends every entry synchronously to ApplicationSupport/iAPK/Logs/logcat.txt on the emitting thread, previous session tail loads on launch, a session marker detects unclean exit and opens the Logs tab, and a signal handler writes a final FATAL line. Runtime breadcrumbs mark launch/engine_create/step-exit/destroy. Rust panic hook captures payload+location; all FFI entrypoints catch_unwind and emit the real panic message as a crash event instead of aborting.",
+          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-7/iAPK-0.1.0-7.ipa",
+          "size": 5828066,
+          "minOSVersion": "15.0"
+        },
+        {
+          "version": "0.1.0",
           "buildVersion": "6",
           "date": "2026-12-30T17:01:12Z",
           "localizedDescription": "ci: auto-release every main build + LiveContainer source\n\nReplace the rolling latest-ipa release with the FreeBook pattern: each main IPA build publishes a build-<run_number> release (all kept) and updates the AltStore-format apps.json (latest 5) on the source branch via Scripts/ci/publish_altstore_source.py. Fixed LiveContainer source: https://raw.githubusercontent.com/buudvh/iAPK/source/apps.json",
@@ -24,10 +33,10 @@
         }
       ],
       "version": "0.1.0",
-      "versionDate": "2026-12-30T17:01:12Z",
-      "versionDescription": "ci: auto-release every main build + LiveContainer source\n\nReplace the rolling latest-ipa release with the FreeBook pattern: each main IPA build publishes a build-<run_number> release (all kept) and updates the AltStore-format apps.json (latest 5) on the source branch via Scripts/ci/publish_altstore_source.py. Fixed LiveContainer source: https://raw.githubusercontent.com/buudvh/iAPK/source/apps.json",
-      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-6/iAPK-0.1.0-6.ipa",
-      "size": 5814354,
+      "versionDate": "2026-12-30T17:02:19Z",
+      "versionDescription": "fix(log): persistent crash-proof logcat + real Rust panic messages\n\nDevice test: running an APK crashed the app and no log was visible. Logs lived only in memory and arrived via the main queue, so a native crash took them all. Now: LogStore appends every entry synchronously to ApplicationSupport/iAPK/Logs/logcat.txt on the emitting thread, previous session tail loads on launch, a session marker detects unclean exit and opens the Logs tab, and a signal handler writes a final FATAL line. Runtime breadcrumbs mark launch/engine_create/step-exit/destroy. Rust panic hook captures payload+location; all FFI entrypoints catch_unwind and emit the real panic message as a crash event instead of aborting.",
+      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-7/iAPK-0.1.0-7.ipa",
+      "size": 5828066,
       "appPermissions": {}
     }
   ],
