@@ -16,7 +16,8 @@ final class SystemImageManager: NSObject, ObservableObject {
 
     private var downloadTask: URLSessionDownloadTask?
     private var session: URLSession?
-    private var activeURLString: String = ""
+    private var activeSHA256URLString: String = ""
+    private var activeExpectedSHA256: String = ""
 
     let imageDirectoryURL: URL
 
@@ -49,14 +50,15 @@ final class SystemImageManager: NSObject, ObservableObject {
         return fm.fileExists(atPath: td) && fm.fileExists(atPath: cls)
     }
 
-    func startDownload(from urlString: String) {
-        guard let url = URL(string: urlString.trimmingCharacters(in: .whitespacesAndNewlines)) else {
-            phase = .failed("URL tải System Image không hợp lệ.")
+    func startDownload(from entry: AppDataManifest.SystemImage) {
+        guard let url = URL(string: entry.url.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+            phase = .failed("URL tải System Image trong data-urls.json không hợp lệ.")
             return
         }
         cancelDownload()
-        activeURLString = urlString
-        phase = .downloading(progress: 0, receivedBytes: 0, totalBytes: 102 * 1024 * 1024)
+        activeSHA256URLString = entry.sha256URL
+        activeExpectedSHA256 = entry.sha256
+        phase = .downloading(progress: 0, receivedBytes: 0, totalBytes: entry.sizeBytes)
 
         let config = URLSessionConfiguration.default
         config.waitsForConnectivity = true
@@ -167,16 +169,18 @@ final class SystemImageManager: NSObject, ObservableObject {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func fetchOptionalSHA256(for zipURLString: String) async -> String? {
-        guard let shaURL = URL(string: zipURLString + ".sha256") else { return nil }
-        do {
-            let (data, resp) = try await URLSession.shared.data(from: shaURL)
-            guard let http = resp as? HTTPURLResponse, http.statusCode == 200 else { return nil }
-            let text = String(data: data, encoding: .utf8) ?? ""
-            return text.split(whereSeparator: { $0.isWhitespace }).first.map(String.init)
-        } catch {
-            return nil
+    /// Prefer the checksum published next to the archive; fall back to the
+    /// SHA-256 pinned in data-urls.json so verification never silently skips.
+    private static func fetchSHA256(from shaURLString: String, pinned: String) async -> String {
+        if let shaURL = URL(string: shaURLString),
+           let (data, resp) = try? await URLSession.shared.data(from: shaURL),
+           let http = resp as? HTTPURLResponse, http.statusCode == 200,
+           let text = String(data: data, encoding: .utf8),
+           let fetched = text.split(whereSeparator: { $0.isWhitespace }).first.map(String.init),
+           fetched.count == 64 {
+            return fetched
         }
+        return pinned
     }
 
     private static func directorySize(at url: URL) -> Int64 {
@@ -205,7 +209,8 @@ extension SystemImageManager: URLSessionDownloadDelegate {
         totalBytesWritten: Int64,
         totalBytesExpectedToWrite: Int64
     ) {
-        let expected = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : 102 * 1024 * 1024
+        // Fallback only until the server reports a content length (~41 MB archive).
+        let expected = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : 41 * 1024 * 1024
         let pct = min(1.0, max(0.0, Double(totalBytesWritten) / Double(expected)))
         Task { @MainActor [weak self] in
             self?.phase = .downloading(progress: pct, receivedBytes: totalBytesWritten, totalBytes: expected)
@@ -238,12 +243,13 @@ extension SystemImageManager: URLSessionDownloadDelegate {
         Task { @MainActor [weak self] in
             guard let self else { return }
             self.phase = .verifying
-            let urlString = self.activeURLString
+            let shaURLString = self.activeSHA256URLString
+            let pinnedSHA = self.activeExpectedSHA256
             let target = self.imageDirectoryURL
 
             Task.detached(priority: .userInitiated) {
                 defer { try? FileManager.default.removeItem(at: tempCopy) }
-                let expectedSHA = await Self.fetchOptionalSHA256(for: urlString)
+                let expectedSHA = await Self.fetchSHA256(from: shaURLString, pinned: pinnedSHA)
                 do {
                     try Self.installZipArchive(at: tempCopy, into: target, expectedSHA256: expectedSHA) { p in
                         Task { @MainActor [weak self] in

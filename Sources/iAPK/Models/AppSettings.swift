@@ -66,5 +66,6 @@ struct AppSettings: Codable, Equatable {
     var audioEnabled: Bool = true
     var clipboardSyncEnabled: Bool = true
     var libraryGridMode: Bool = true
-    var imageReleaseURL: String = "https://github.com/buudvh/iAPK/releases/download/system-image-v1/tinydroid-android11-image.zip"
+    // The system image download URL lives in Resources/data-urls.json
+    // (see AppDataManifest), not in settings or code.
 }

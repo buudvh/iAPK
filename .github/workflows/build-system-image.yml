@@ -42,6 +42,36 @@ jobs:
             build/system-image/tinydroid-android11-image.zip.sha256
           retention-days: 14
 
+      # The app downloads the image from Hugging Face (link pinned in
+      # Sources/iAPK/Resources/data-urls.json). Needs a HF_TOKEN repo secret
+      # with write access to the dataset; without it this step is skipped
+      # and the GitHub Release below remains the fallback copy.
+      - name: Publish to Hugging Face (raikiri1498/iAPKData)
+        if: github.ref == 'refs/heads/main'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HF_TOKEN:-}" ]; then
+            echo "::notice::HF_TOKEN secret not set — skipping Hugging Face upload."
+            exit 0
+          fi
+          pip install --quiet huggingface_hub
+          python3 - <<'PY'
+          from huggingface_hub import HfApi
+          api = HfApi()
+          for name in ("tinydroid-android11-image.zip",
+                       "tinydroid-android11-image.zip.sha256"):
+              api.upload_file(
+                  path_or_fileobj=f"build/system-image/{name}",
+                  path_in_repo=name,
+                  repo_id="raikiri1498/iAPKData",
+                  repo_type="dataset",
+                  commit_message=f"iAPK system image {name}",
+              )
+              print("uploaded", name)
+          PY
+
       - name: Publish to GitHub Release (system-image-v1)
         if: github.ref == 'refs/heads/main'
         env:
@@ -49,7 +79,7 @@ jobs:
         run: |
           set -euo pipefail
           TAG="system-image-v1"
-          NOTES="AOSP Android 11 (API 30, arm64-v8a) system image packaged for **iAPK** (~100 MB, with SHA-256 checksum). Automatically downloaded on first launch inside iAPK."
+          NOTES="AOSP Android 11 (API 30, arm64-v8a) system image packaged for **iAPK** (~41 MB, with SHA-256 checksum). The app downloads it from Hugging Face (raikiri1498/iAPKData, link in data-urls.json); this release is a fallback copy."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \
               build/system-image/tinydroid-android11-image.zip \

@@ -100,7 +100,7 @@ struct SystemImageSetupView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Android 11 System Image")
                         .font(.subheadline.weight(.semibold))
-                    Text("API 30 · ~102 MB · Xác thực SHA-256")
+                    Text("API 30 · ~41 MB · Xác thực SHA-256")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -160,7 +160,7 @@ struct SystemImageSetupView: View {
         case .downloading(let progress, let received, let total):
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Đang tải từ GitHub Releases…")
+                    Text("Đang tải từ Hugging Face…")
                         .font(.footnote.weight(.medium))
                     Spacer()
                     Text("\(Int(progress * 100))%")
@@ -236,10 +236,12 @@ struct SystemImageSetupView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             } else {
                 Button {
-                    imageManager.startDownload(from: appState.settings.imageReleaseURL)
+                    if let entry = AppDataManifest.shared?.systemImage {
+                        imageManager.startDownload(from: entry)
+                    }
                 } label: {
                     Label(
-                        imageManager.isReady ? "Tải lại Android 11" : "Tải Android 11 (~102 MB)",
+                        imageManager.isReady ? "Tải lại Android 11" : "Tải Android 11 (~41 MB)",
                         systemImage: "arrow.down.circle.fill"
                     )
                     .font(.body.weight(.semibold))

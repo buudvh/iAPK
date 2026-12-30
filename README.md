@@ -9,7 +9,7 @@
   - Chạy DEX bytecode và thư viện native `arm64-v8a` qua interpreter thuần Rust → hoạt động ổn định trên iOS kể cả khi không bật JIT.
   - Đã vá chuẩn cho **Darwin/iOS**: hỗ trợ trang nhớ **16 KiB** (fallback `pread` cho các thư viện `.so` căn lề 4 KiB cũ), cờ `mmap`/`MAP_ANON`, dọn trang zero-fill cho GC, dọn heap sạch khi chuyển app, và socket BSD non-blocking (`SO_NOSIGPIPE`, DNS bất đồng bộ).
 - **Ứng dụng iOS (`Sources/iAPK`, SwiftUI iOS 15.0+)**:
-  - File `.ipa` gọn nhẹ (~15–20 MB); lần đầu mở app tự tải gói **Android 11 System Image (~100 MB)** từ GitHub Releases kèm kiểm tra **SHA-256** (hoặc nhập file `.zip` từ ứng dụng Tệp).
+  - File `.ipa` gọn nhẹ (~15–20 MB); lần đầu mở app tự tải gói **Android 11 System Image (~41 MB)** từ Hugging Face (`raikiri1498/iAPKData`, link khai trong `Sources/iAPK/Resources/data-urls.json`) kèm kiểm tra **SHA-256** (hoặc nhập file `.zip` từ ứng dụng Tệp).
   - **Thư viện APK**: Nhập `.apk` / `.xapk` / `.apks` qua Files hoặc Share Sheet, tự đọc tên app / package / icon PNG, quản lý dữ liệu ứng dụng bền vững.
   - **Màn hình chạy APK toàn màn hình**: Hỗ trợ cảm ứng, bàn phím tiếng Việt/IME, âm thanh 48 kHz (`AVAudioEngine`), Logcat trực tiếp và **2 kiểu nút nổi** chọn trong Cài đặt (*Lưới 2×3 AssistiveTouch* hoặc *Thanh Dock ngang sát đáy*).
 
@@ -17,7 +17,7 @@
 
 1. **Tạo gói Android 11 System Image** (chạy 1 lần):
    - Vào tab **Actions → Build Android 11 System Image → Run workflow**.
-   - Workflow tự dựng gói `tinydroid-android11-image.zip` + `.sha256` và đăng lên Release `system-image-v1`.
+   - Workflow tự dựng gói `tinydroid-android11-image.zip` + `.sha256`, đăng lên Hugging Face `raikiri1498/iAPKData` (cần secret `HF_TOKEN` quyền ghi dataset; app tải từ link trong `data-urls.json`) và Release `system-image-v1` làm bản dự phòng. Đổi link/SHA/dung lượng gói mới thì sửa `data-urls.json`, không sửa code.
 2. **Build file `iAPK.ipa`**:
    - Vào tab **Actions → Build iAPK Unsigned IPA** (tự chạy khi push lên `main` hoặc chạy tay).
    - Tải `iAPK.ipa` từ Artifact hoặc Release `latest-ipa`, sau đó cài qua **SideStore**, **LiveContainer** hoặc **TrollStore**.
