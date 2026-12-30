@@ -87,6 +87,19 @@ struct LogConsoleView: View {
                     .disabled(appState.logs.isEmpty)
 
                     Button {
+                        // Fallback when the share sheet misbehaves in LiveContainer:
+                        // copy the whole log file, paste it wherever needed.
+                        if let url = appState.exportLogFileURL(),
+                           let text = try? String(contentsOf: url, encoding: .utf8) {
+                            UIPasteboard.general.string = text
+                            appState.showToast("Đã sao chép toàn bộ log")
+                        }
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                    }
+                    .disabled(appState.logs.isEmpty)
+
+                    Button {
                         appState.clearLogs()
                     } label: {
                         Image(systemName: "trash")
@@ -94,22 +107,14 @@ struct LogConsoleView: View {
                     .disabled(appState.logs.isEmpty)
                 }
             }
-            .sheet(isPresented: $showShareSheet) {
-                if let shareURL {
-                    ActivityShareSheet(items: [shareURL])
-                }
+            .background {
+                ShareSheetPresenter(
+                    isPresented: $showShareSheet,
+                    items: shareURL.map { [$0] } ?? []
+                )
             }
         }
         .navigationViewStyle(.stack)
     }
 }
 
-struct ActivityShareSheet: UIViewControllerRepresentable {
-    let items: [Any]
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
-}

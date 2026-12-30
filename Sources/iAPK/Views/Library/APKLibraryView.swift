@@ -84,16 +84,17 @@ struct APKLibraryView: View {
                     }
                 }
             }
-            .fileImporter(
-                isPresented: $showFileImporter,
-                allowedContentTypes: Self.importableTypes,
-                allowsMultipleSelection: true
-            ) { result in
-                if case .success(let urls) = result {
-                    for url in urls {
-                        appState.importIncomingURL(url)
+            .background {
+                DocumentPickerPresenter(
+                    isPresented: $showFileImporter,
+                    allowedContentTypes: Self.importableTypes,
+                    allowsMultipleSelection: true,
+                    onPick: { urls in
+                        for url in urls {
+                            appState.importIncomingURL(url)
+                        }
                     }
-                }
+                )
             }
             .sheet(item: $detailApp) { app in
                 APKDetailSheet(app: app)

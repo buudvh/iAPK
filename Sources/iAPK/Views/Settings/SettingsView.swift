@@ -158,10 +158,11 @@ struct SettingsView: View {
                     .environmentObject(appState)
                     .environmentObject(imageManager)
             }
-            .sheet(isPresented: $showShareSheet) {
-                if let shareURL {
-                    ActivityShareSheet(items: [shareURL])
-                }
+            .background {
+                ShareSheetPresenter(
+                    isPresented: $showShareSheet,
+                    items: shareURL.map { [$0] } ?? []
+                )
             }
         }
         .navigationViewStyle(.stack)

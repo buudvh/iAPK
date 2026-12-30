@@ -41,14 +41,17 @@ struct SystemImageSetupView: View {
                     }
                 }
             }
-            .fileImporter(
-                isPresented: $showFileImporter,
-                allowedContentTypes: [.zip],
-                allowsMultipleSelection: false
-            ) { result in
-                if case .success(let urls) = result, let url = urls.first {
-                    imageManager.importLocalArchive(url: url)
-                }
+            .background {
+                DocumentPickerPresenter(
+                    isPresented: $showFileImporter,
+                    allowedContentTypes: [.zip],
+                    allowsMultipleSelection: false,
+                    onPick: { urls in
+                        if let url = urls.first {
+                            imageManager.importLocalArchive(url: url)
+                        }
+                    }
+                )
             }
         }
         .navigationViewStyle(.stack)
