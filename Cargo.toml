@@ -1,0 +1,21 @@
+[workspace]
+members = [
+    "vendor/tinydroid/core",
+    "rust/iapk-bridge",
+]
+default-members = ["rust/iapk-bridge"]
+resolver = "2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+debug = 0
+
+[profile.dev]
+opt-level = 2
+debug = 1
+panic = "unwind"
+overflow-checks = false
+debug-assertions = false

@@ -1,0 +1,105 @@
+name: Build iAPK Unsigned IPA
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Sources/**'
+      - 'rust/**'
+      - 'vendor/tinydroid/core/**'
+      - 'Scripts/build_rust_ios.sh'
+      - 'project.yml'
+      - 'Cargo.toml'
+      - '.github/workflows/build-ipa.yml'
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    name: Build Unsigned IPA (iOS 15+ arm64)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain (aarch64-apple-ios)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-ios-${{ hashFiles('Cargo.toml', 'rust/iapk-bridge/Cargo.toml', 'vendor/tinydroid/core/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-ios-
+
+      - name: Build Rust static library (libiapk_core.a)
+        run: bash Scripts/build_rust_ios.sh aarch64-apple-ios
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned iAPK.app (iphoneos arm64)
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project iAPK.xcodeproj \
+            -scheme iAPK \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            build
+
+      - name: Package unsigned iAPK.ipa
+        run: |
+          set -euo pipefail
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/iAPK.app"
+          test -d "$APP_PATH"
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/iAPK.app
+          (cd build && zip -r -9 iAPK.ipa Payload)
+          ls -lh build/iAPK.ipa
+
+      - name: Upload iAPK.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iAPK-unsigned-ipa
+          path: build/iAPK.ipa
+          retention-days: 30
+
+      - name: Publish rolling GitHub Release (latest-ipa)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="latest-ipa"
+          NOTES="Unsigned iAPK IPA (iOS 15.0+, arm64) built from commit \`${GITHUB_SHA::7}\` (run #${GITHUB_RUN_NUMBER}). Sideload via **SideStore**, **LiveContainer**, or **TrollStore**."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/iAPK.ipa --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" build/iAPK.ipa \
+              --title "iAPK Latest Build (Unsigned IPA)" \
+              --notes "$NOTES" \
+              --prerelease
+          fi

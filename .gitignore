@@ -1,0 +1,31 @@
+# Build outputs
+target/
+build/
+DerivedData/
+*.xcodeproj/
+*.xcworkspace/
+*.ipa
+*.xcarchive
+*.dSYM/
+*.dSYM.zip
+Vendor/iAPKCore/
+rust/target/
+
+# Generated / downloaded runtime artifacts
+image/
+*.zip
+*.tar.gz
+*.tar.xz
+*.sha256
+
+# macOS / Xcode
+.DS_Store
+xcuserdata/
+*.xcuserstate
+*.moved-aside
+
+# Editor / local
+.vscode/
+.idea/
+*.swp
+*~
