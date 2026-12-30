@@ -17,6 +17,25 @@ bash tools/dev/setup.sh -y
 echo "==> Compiling TinyDroid Java framework services into image/..."
 bash tools/dev/java.sh
 
+echo "==> Adding CJK font (subset committed in Assets/fonts)..."
+cp "$ROOT_DIR/Assets/fonts/NotoSansCJK-Regular.otf" "$TD_DIR/image/system/fonts/"
+python3 - "$TD_DIR/image/system/etc/fonts.xml" << 'PYEOF'
+import sys
+p = sys.argv[1]
+x = open(p).read()
+if "NotoSansCJK" not in x:
+    fam = "".join(
+        f'    <family lang="{lang}">\n'
+        '        <font weight="400" style="normal">NotoSansCJK-Regular.otf</font>\n'
+        '    </family>\n'
+        for lang in ("zh-Hans", "zh-Hant,zh-Bopo", "ja", "ko"))
+    marker = "    <family>\n        <font weight=\"400\" style=\"normal\">NotoSansSymbols"
+    assert marker in x, "fonts.xml shape changed"
+    x = x.replace(marker, fam + marker, 1)
+    open(p, "w").write(x)
+print("fonts.xml: CJK families present")
+PYEOF
+
 echo "==> Packaging tinydroid-android11-image.zip (preserving symlinks)..."
 ARCHIVE="$OUT_DIR/tinydroid-android11-image.zip"
 rm -f "$ARCHIVE" "$ARCHIVE.sha256"
