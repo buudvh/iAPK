@@ -172,7 +172,7 @@ struct SettingsView: View {
                 // Advanced: real status, not roadmap promises.
                 Section("Nâng cao") {
                     advancedRow("WKWebView Bridge", icon: "safari.fill", color: .blue,
-                                status: "Link ngoài mở trong iAPK; WebView trong app đang làm")
+                                status: "Link ngoài + WebView trong APK qua WKWebView")
                     advancedRow("GPU Metal (ANGLE GLES 3)", icon: "cube.transparent.fill", color: .cyan,
                                 status: "\(AdvancedCapabilities.metalDeviceName) · GLES guest vẫn phần mềm")
                     advancedRow("Tăng tốc StikJIT (ARM64)", icon: "bolt.fill", color: .yellow,

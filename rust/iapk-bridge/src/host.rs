@@ -326,6 +326,16 @@ impl Host for IosHost {
         self.net.quiet()
     }
 
+    fn web(&mut self, cmd: &str) -> bool {
+        let Some(cb) = self.callbacks.on_web else { return false };
+        let c = CString::new(cmd.replace('\0', " ")).unwrap_or_default();
+        unsafe { cb(self.callbacks.ctx, c.as_ptr()) }
+    }
+
+    fn web_said(&mut self) -> Option<(u32, String)> {
+        crate::web_said_queue().lock().ok()?.pop_front()
+    }
+
     fn net_count(&mut self) -> [u64; 4] {
         self.net.count
     }

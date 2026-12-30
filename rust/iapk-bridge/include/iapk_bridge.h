@@ -47,6 +47,12 @@ typedef void (*IapkSizeCallback)(
     int32_t height
 );
 
+/* Web engine command from the guest (tinydroid.WebEngine.tell):
+   "there", "open SCALE FOLDER", "page N", "send N {cdp json}",
+   "shut N", "quit", "own". Return false if unavailable.
+   Answers/events go back through iapk_web_push(page, cdp_json). */
+typedef bool (*IapkWebCallback)(void *ctx, const char *cmd);
+
 typedef struct IapkCallbacks {
     void *ctx;
     IapkFrameCallback on_frame;
@@ -54,6 +60,7 @@ typedef struct IapkCallbacks {
     IapkLogCallback on_log;
     IapkEventCallback on_event;
     IapkSizeCallback on_resize;
+    IapkWebCallback on_web;
 } IapkCallbacks;
 
 typedef struct IapkConfig {
@@ -103,6 +110,9 @@ enum {
     IAPK_EVENT_EXIT = 8,
     IAPK_EVENT_OTHER = 9
 };
+
+/* Push a DevTools-protocol message for a guest web page. */
+void iapk_web_push(int32_t page, const char *cdp_json);
 
 /* Lifecycle */
 IapkEngine *iapk_engine_create(

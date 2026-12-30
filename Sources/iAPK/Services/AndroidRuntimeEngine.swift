@@ -197,6 +197,10 @@ final class AndroidRuntimeEngine: ObservableObject {
                 DispatchQueue.main.async {
                     engine.screenSize = CGSize(width: Int(w), height: Int(h))
                 }
+            },
+            on_web: { _, cmdPtr in
+                let cmd = cmdPtr.map { String(cString: $0) } ?? ""
+                return WebEngineHost.shared.tell(cmd)
             }
         )
 

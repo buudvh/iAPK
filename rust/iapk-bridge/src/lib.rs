@@ -40,6 +40,7 @@ pub struct IapkCallbacks {
     pub on_event:
         Option<unsafe extern "C" fn(ctx: *mut c_void, kind: i32, payload: *const c_char)>,
     pub on_resize: Option<unsafe extern "C" fn(ctx: *mut c_void, width: i32, height: i32)>,
+    pub on_web: Option<unsafe extern "C" fn(ctx: *mut c_void, cmd: *const c_char) -> bool>,
 }
 
 unsafe impl Send for IapkCallbacks {}
@@ -291,6 +292,27 @@ fn emit_event(callbacks: &IapkCallbacks, kind: i32, payload: &str) {
         let c_payload = CString::new(payload.replace('\0', " ")).unwrap_or_default();
         unsafe {
             cb(callbacks.ctx, kind, c_payload.as_ptr());
+        }
+    }
+}
+
+/// DevTools messages from the Swift WKWebView host, waiting for the guest.
+/// One engine runs at a time, so a process-global queue is enough.
+pub static WEB_SAID: OnceLock<Mutex<std::collections::VecDeque<(u32, String)>>> = OnceLock::new();
+
+pub fn web_said_queue() -> &'static Mutex<std::collections::VecDeque<(u32, String)>> {
+    WEB_SAID.get_or_init(|| Mutex::new(std::collections::VecDeque::new()))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn iapk_web_push(page: i32, cdp_json: *const c_char) {
+    if cdp_json.is_null() || page < 0 {
+        return;
+    }
+    let msg = std::ffi::CStr::from_ptr(cdp_json).to_string_lossy().into_owned();
+    if let Ok(mut q) = web_said_queue().lock() {
+        if q.len() < 4096 {
+            q.push_back((page as u32, msg));
         }
     }
 }
