@@ -31,6 +31,7 @@ enum RAMBudgetOption: UInt32, CaseIterable, Codable, Identifiable {
     case mb50 = 50
     case mb128 = 128
     case mb256 = 256
+    case mb512 = 512
 
     var id: UInt32 { rawValue }
 
@@ -60,7 +61,7 @@ enum FloatingControlStyle: String, CaseIterable, Codable, Identifiable {
 
 struct AppSettings: Codable, Equatable {
     var fpsMode: FPSMode = .dynamic
-    var ramBudget: RAMBudgetOption = .mb50
+    var ramBudget: RAMBudgetOption = .mb256
     var floatingControlStyle: FloatingControlStyle = .hud2x3
     var networkEnabled: Bool = true
     var audioEnabled: Bool = true

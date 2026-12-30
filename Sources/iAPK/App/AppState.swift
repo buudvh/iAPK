@@ -32,6 +32,11 @@ final class AppState: ObservableObject {
         } else {
             self.settings = AppSettings()
         }
+        // 50 MB was the old default and starves real apps (home screen alone
+        // sits at ~160 MB); lift saved settings still on it to 256 MB.
+        if settings.ramBudget == .mb50 {
+            settings.ramBudget = .mb256
+        }
 
         // Show the previous session's log first — after a native crash this
         // is the only place the last lines survive.

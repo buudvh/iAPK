@@ -46,19 +46,47 @@ final class APKLibraryStore: ObservableObject {
 
             if ext == "xapk" || ext == "apks" || ext == "apkm" {
                 try ZipExtractor.extract(zipURL: sourceURL, to: appDir)
-                let apks = (try? fm.contentsOfDirectory(at: appDir, includingPropertiesForKeys: nil))?
+                // Flatten: some bundles nest the APKs in a subfolder, and the
+                // core only looks at /data/app/<id>/*.apk with base.apk first.
+                let nested = (fm.enumerator(at: appDir, includingPropertiesForKeys: nil)?
+                    .compactMap { $0 as? URL } ?? [])
+                    .filter { $0.pathExtension.lowercased() == "apk" }
+                for apk in nested where apk.deletingLastPathComponent() != appDir {
+                    let dest = appDir.appendingPathComponent(apk.lastPathComponent)
+                    if !fm.fileExists(atPath: dest.path) {
+                        try? fm.moveItem(at: apk, to: dest)
+                    }
+                }
+                let apks = (try? fm.contentsOfDirectory(at: appDir, includingPropertiesForKeys: [.fileSizeKey]))?
                     .filter { $0.pathExtension.lowercased() == "apk" } ?? []
-                guard let primary = apks.first(where: { $0.lastPathComponent == "base.apk" }) ?? apks.first else {
+                guard !apks.isEmpty else {
                     throw NSError(
                         domain: "iAPK.Library",
                         code: 1,
                         userInfo: [NSLocalizedDescriptionKey: "Gói .\(ext) không chứa file .apk hợp lệ."]
                     )
                 }
-                inspectHostURL = primary
+                // APKPure XAPKs name the main APK after the package
+                // (com.thien.novelreader.apk), not base.apk — the core then
+                // reports "<id> is no longer in the storage folder". Rename
+                // the main APK (largest non-config/split) to base.apk.
+                let baseAPK = appDir.appendingPathComponent("base.apk")
+                if !fm.fileExists(atPath: baseAPK.path) {
+                    let mains = apks.filter {
+                        let name = $0.lastPathComponent.lowercased()
+                        return !name.hasPrefix("config.") && !name.hasPrefix("split_")
+                    }
+                    let primary = (mains.isEmpty ? apks : mains).max {
+                        Self.fileSize(at: $0) < Self.fileSize(at: $1)
+                    }
+                    if let primary {
+                        try fm.moveItem(at: primary, to: baseAPK)
+                    }
+                }
+                inspectHostURL = baseAPK
                 guestPath = apks.count > 1
                     ? "/data/app/\(id.uuidString)"
-                    : "/data/app/\(id.uuidString)/\(primary.lastPathComponent)"
+                    : "/data/app/\(id.uuidString)/base.apk"
             } else {
                 let destAPK = appDir.appendingPathComponent("base.apk")
                 if fm.fileExists(atPath: destAPK.path) {
@@ -163,11 +191,40 @@ final class APKLibraryStore: ObservableObject {
             return
         }
         apps = decoded
+        repairMissingBaseAPK()
+    }
+
+    /// Bundles imported before the base.apk rename (e.g. APKPure XAPK whose
+    /// main APK is named after the package) fail to open in the core with
+    /// "is no longer in the storage folder" — rename in place, no reinstall.
+    private func repairMissingBaseAPK() {
+        let fm = FileManager.default
+        for app in apps where !app.guestPath.hasSuffix(".apk") {
+            let dir = androidDataURL.appendingPathComponent("data/app/\(app.id.uuidString)", isDirectory: true)
+            let baseAPK = dir.appendingPathComponent("base.apk")
+            guard !fm.fileExists(atPath: baseAPK.path),
+                  let apks = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.fileSizeKey])
+                    .filter({ $0.pathExtension.lowercased() == "apk" }),
+                  !apks.isEmpty else { continue }
+            let mains = apks.filter {
+                let name = $0.lastPathComponent.lowercased()
+                return !name.hasPrefix("config.") && !name.hasPrefix("split_")
+            }
+            if let primary = (mains.isEmpty ? apks : mains).max(by: {
+                Self.fileSize(at: $0) < Self.fileSize(at: $1)
+            }) {
+                try? fm.moveItem(at: primary, to: baseAPK)
+            }
+        }
     }
 
     private func save() {
         guard let data = try? JSONEncoder().encode(apps) else { return }
         try? data.write(to: metadataURL, options: .atomic)
+    }
+
+    private static func fileSize(at url: URL) -> Int {
+        (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
     }
 
     private static func folderSize(at url: URL) -> Int64 {
