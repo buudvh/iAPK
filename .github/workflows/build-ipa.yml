@@ -67,6 +67,7 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             AD_HOC_CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            MARKETING_VERSION="0.1.${{ github.run_number }}" \
             build
 
       - name: Package unsigned iAPK.ipa
@@ -97,7 +98,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          VERSION=$(sed -n 's/.*MARKETING_VERSION: "\([^"]*\)".*/\1/p' project.yml | head -1)
+          VERSION="0.1.${{ github.run_number }}"
           test -n "$VERSION"
           NOTES=$(git log -1 --pretty=format:"%B")
           python3 Scripts/ci/publish_altstore_source.py \

@@ -22,6 +22,37 @@ final class APKLibraryStore: ObservableObject {
         load()
     }
 
+    /// Guest shared storage (/sdcard/Download). APKs cannot see iOS folders
+    /// outside the sandbox, so files/folders picked in iAPK are copied here
+    /// and become visible to every guest app under Download.
+    var sharedDownloadURL: URL {
+        androidDataURL.appendingPathComponent("storage/emulated/0/Download", isDirectory: true)
+    }
+
+    @discardableResult
+    func importSharedFiles(from urls: [URL]) -> Int {
+        let fm = FileManager.default
+        let dest = sharedDownloadURL
+        try? fm.createDirectory(at: dest, withIntermediateDirectories: true)
+        var copied = 0
+        for url in urls {
+            let accessed = url.startAccessingSecurityScopedResource()
+            defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+            var target = dest.appendingPathComponent(url.lastPathComponent)
+            if fm.fileExists(atPath: target.path) {
+                let base = url.deletingPathExtension().lastPathComponent
+                let ext = url.pathExtension
+                var i = 2
+                repeat {
+                    target = dest.appendingPathComponent(ext.isEmpty ? "\(base) (\(i))" : "\(base) (\(i)).\(ext)")
+                    i += 1
+                } while fm.fileExists(atPath: target.path)
+            }
+            if (try? fm.copyItem(at: url, to: target)) != nil { copied += 1 }
+        }
+        return copied
+    }
+
     func iconImage(for app: InstalledAPK) -> UIImage? {
         guard let name = app.iconFileName else { return nil }
         let url = iconsURL.appendingPathComponent(name)

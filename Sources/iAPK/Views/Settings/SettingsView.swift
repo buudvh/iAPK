@@ -1,10 +1,12 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var imageManager: SystemImageManager
 
     @State private var showImageSheet = false
+    @State private var showSharedPicker = false
     @State private var showShareSheet = false
     @State private var shareURL: URL?
 
@@ -128,6 +130,45 @@ struct SettingsView: View {
                     }
                 }
 
+                // Shared storage: APKs only see the guest /sdcard, never iOS
+                // folders outside the sandbox — copy picks into Download.
+                Section("Thư mục dùng chung") {
+                    Button {
+                        showSharedPicker = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            squircleIcon("folder.badge.plus", color: .blue)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Chép file/thư mục vào Android")
+                                    .foregroundColor(.primary)
+                                Text("Hiện trong APK ở Download (/sdcard/Download)")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    Button {
+                        let url = appState.libraryStore.sharedDownloadURL
+                        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+                        shareURL = url
+                        showShareSheet = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            squircleIcon("square.and.arrow.up.on.square", color: .green)
+                            Text("Xuất thư mục Download ra ngoài")
+                                .foregroundColor(.primary)
+                            Spacer()
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.footnote)
+                                .foregroundColor(.accentColor)
+                        }
+                    }
+                }
+
                 // Milestone 2 Roadmap
                 Section("Nâng cao (Lộ trình Mốc 2)") {
                     roadmapRow("WKWebView Bridge", icon: "safari.fill", color: .blue)
@@ -139,7 +180,7 @@ struct SettingsView: View {
                     HStack {
                         Text("Phiên bản iAPK")
                         Spacer()
-                        Text("0.1.0 · Non-JIT Core")
+                        Text("\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?")) · Non-JIT Core")
                             .foregroundColor(.secondary)
                     }
                     HStack {
@@ -157,6 +198,16 @@ struct SettingsView: View {
                 SystemImageSetupView(allowDismiss: true)
                     .environmentObject(appState)
                     .environmentObject(imageManager)
+            }
+            .background {
+                DocumentPickerPresenter(
+                    isPresented: $showSharedPicker,
+                    allowedContentTypes: [.item, .folder],
+                    allowsMultipleSelection: true
+                ) { urls in
+                    let n = appState.libraryStore.importSharedFiles(from: urls)
+                    appState.showToast(n > 0 ? "Đã chép \(n) mục vào Download của Android" : "Không chép được file nào")
+                }
             }
             .background {
                 ShareSheetPresenter(
