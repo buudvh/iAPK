@@ -609,6 +609,32 @@ impl Fs for IosFs {
             None => -1,
         };
 
+        // MAP_FIXED at a guest address that is only 4 KiB-aligned: the host
+        // cannot map there (16 KiB pages), and mapping elsewhere returns an
+        // address the guest linker does not use — it relocates against the
+        // requested address, which stays zero-filled (SIGILL, pc in a zero
+        // page, native linker start). The reservation already owns RW host
+        // pages covering the range, so populate it in place instead.
+        if is_fixed && a != 0 && !is_shared {
+            let start = align_down(a as usize, ps);
+            let end = align_up(a as usize + n.max(1), ps);
+            if self.owns_range(start, end) {
+                let dst = a as *mut u8;
+                unsafe { std::ptr::write_bytes(dst, 0, n) };
+                if fd >= 0 {
+                    let mut done = 0usize;
+                    while done < n {
+                        let r = unsafe {
+                            libc::pread(fd, dst.add(done) as *mut libc::c_void, n - done, (off + done as u64) as libc::off_t)
+                        };
+                        if r <= 0 { break; }
+                        done += r as usize;
+                    }
+                }
+                return Ok(a);
+            }
+        }
+
         // On 16 KiB iOS pages, legacy 4 KiB-aligned Android ELF segments may pass an unaligned file offset.
         // Fall back to private anonymous memory populated via pread() so 4 KiB APKs work cleanly.
         let unaligned_file = h.is_some() && (off & ((ps - 1) as u64)) != 0;
@@ -710,8 +736,13 @@ impl Fs for IosFs {
 
     fn munmap(&mut self, a: u64, n: usize) {
         let ps = page_size();
-        let start = align_down(a as usize, ps);
-        let end = align_up(a as usize + n, ps);
+        // Only host pages fully inside the guest range may go: rounding out
+        // to 16 KiB would unmap neighbouring guest pages sharing the page.
+        let start = align_up(a as usize, ps);
+        let end = align_down(a as usize + n, ps);
+        if end <= start {
+            return;
+        }
         let removed = self.carve_maps(start, end);
         for (k, m) in removed {
             let len = m.end.saturating_sub(k);

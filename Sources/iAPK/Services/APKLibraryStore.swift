@@ -192,6 +192,18 @@ final class APKLibraryStore: ObservableObject {
         }
         apps = decoded
         repairMissingBaseAPK()
+        // The guest deletes bundles it refuses (e.g. native code only for
+        // 32-bit ARM, no arm64-v8a) — drop the stale library entries so the
+        // user re-imports instead of hitting "no longer in the storage".
+        let fm = FileManager.default
+        let alive = apps.filter { app in
+            let dir = androidDataURL.appendingPathComponent("data/app/\(app.id.uuidString)", isDirectory: true)
+            return fm.fileExists(atPath: dir.appendingPathComponent("base.apk").path)
+        }
+        if alive.count != apps.count {
+            apps = alive
+            save()
+        }
     }
 
     /// Bundles imported before the base.apk rename (e.g. APKPure XAPK whose
