@@ -129,16 +129,17 @@ fn linux_open_flags_to_host(flags: i32) -> i32 {
     out | libc::O_CLOEXEC
 }
 
-fn linux_prot_to_host(prot: i32) -> i32 {
-    // Guest ARM64 code is interpreted in non-JIT mode, so never request PROT_EXEC on iOS (W^X / TXM).
-    let mut p = libc::PROT_NONE;
-    if prot & 1 != 0 {
-        p |= libc::PROT_READ;
-    }
-    if prot & 2 != 0 {
-        p |= libc::PROT_WRITE;
-    }
-    p
+fn linux_prot_to_host(_prot: i32) -> i32 {
+    // Guest memory is ALWAYS host RW, whatever protection the guest asked for.
+    // Guest ARM64 code is interpreted (never executed, so no PROT_EXEC / W^X
+    // issue), and on arm64 the core has no fault guard (trap::catch is a
+    // no-op off x86_64): enforcing guest RO/NONE pages host-side means the
+    // interpreter's next write to a RELRO/code page — or to a neighbouring
+    // guest page sharing the same 16 KiB iOS host page — is a real SIGBUS
+    // that kills the app (vbook.apk, 30/12: KERN_PROTECTION_FAILURE in
+    // a64::proc::go during native linker start). Guest protection stays
+    // recorded in the map metadata only.
+    libc::PROT_READ | libc::PROT_WRITE
 }
 
 struct OpenFile {
@@ -684,7 +685,14 @@ impl Fs for IosFs {
         };
 
         let map_len = align_up(n.max(1), ps);
-        let p = unsafe { libc::mmap(hint, map_len, hprot, hflags, fd, off as libc::off_t) };
+        let mut p = unsafe { libc::mmap(hint, map_len, hprot, hflags, fd, off as libc::off_t) };
+        if p == libc::MAP_FAILED && fd >= 0 {
+            // MAP_SHARED|PROT_WRITE on a read-only fd is EACCES; guest memory
+            // must stay writable (see linux_prot_to_host), so fall back to a
+            // private copy-on-write mapping of the same file range.
+            let private = (hflags & !libc::MAP_SHARED) | libc::MAP_PRIVATE;
+            p = unsafe { libc::mmap(hint, map_len, hprot, private, fd, off as libc::off_t) };
+        }
         if p == libc::MAP_FAILED {
             return Err(last_errno());
         }
@@ -722,13 +730,12 @@ impl Fs for IosFs {
         if !self.owns_range(start, end) {
             return;
         }
-        let hprot = linux_prot_to_host(prot);
+        // Record the guest protection, but never apply it host-side (see
+        // linux_prot_to_host): rounding to 16 KiB host pages would also
+        // strip write access from adjacent guest pages that need it.
         let pieces = self.carve_maps(start, end);
         for (k, m) in pieces {
-            self.maps.insert(k, Mapping { prot: hprot, ..m });
-        }
-        unsafe {
-            libc::mprotect(start as *mut libc::c_void, end - start, hprot);
+            self.maps.insert(k, Mapping { prot, ..m });
         }
     }
 
@@ -744,7 +751,10 @@ impl Fs for IosFs {
             1 => libc::MADV_RANDOM,
             2 => libc::MADV_SEQUENTIAL,
             3 => libc::MADV_WILLNEED,
-            4 | 8 => libc::MADV_DONTNEED,
+            // DONTNEED (4/8) is deliberately not forwarded: discarding host
+            // pages under the interpreter loses guest state; RSS is bounded
+            // by the RAM budget instead.
+            4 | 8 => return,
             _ => return,
         };
         unsafe {

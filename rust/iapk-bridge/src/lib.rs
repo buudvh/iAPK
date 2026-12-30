@@ -143,6 +143,87 @@ fn last_panic_message() -> String {
         .unwrap_or_else(|| "unknown Rust panic".to_string())
 }
 
+
+// ---- Native fault guard (arm64) ----
+// On x86_64 the core catches guest faults itself (trap::guard); on arm64
+// trap::catch is a no-op, so a guest native fault (SIGBUS/SIGSEGV from the
+// interpreter touching bad guest memory) would kill the whole app — exactly
+// the vbook.apk crash of 30/12. This guard wraps every engine entrypoint in
+// sigsetjmp: the signal handler longjmps back here and the fault becomes a
+// normal crash event with the app still alive. State touched by the aborted
+// call is abandoned (leaked), never reused: the engine is marked exited.
+#[repr(C)]
+struct SigJmpBuf([u64; 64]); // Darwin sigjmp_buf is 49 ints; oversized on purpose.
+
+extern "C" {
+    fn sigsetjmp(env: *mut SigJmpBuf, savemask: i32) -> i32;
+    fn siglongjmp(env: *mut SigJmpBuf, val: i32) -> !;
+}
+
+thread_local! {
+    static FAULT_GUARD: std::cell::Cell<*mut SigJmpBuf> = const { std::cell::Cell::new(std::ptr::null_mut()) };
+}
+
+/// Handler that was installed before ours (the Swift log handler), chained
+/// for faults outside the engine so its FATAL log line still gets written.
+static PREV_HANDLER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+extern "C" fn fault_handler(sig: i32) {
+    let buf = FAULT_GUARD.try_with(|g| g.get()).unwrap_or(std::ptr::null_mut());
+    if !buf.is_null() {
+        unsafe { siglongjmp(buf, sig) }
+    }
+    // Fault outside the engine: chain to the previous handler, else default.
+    let prev = PREV_HANDLER.load(std::sync::atomic::Ordering::Relaxed);
+    unsafe {
+        if prev != 0 && prev != libc::SIG_DFL as usize && prev != libc::SIG_IGN as usize {
+            let handler: extern "C" fn(i32) = std::mem::transmute(prev);
+            handler(sig);
+        }
+        libc::signal(sig, libc::SIG_DFL);
+        libc::raise(sig);
+    }
+}
+
+fn install_fault_handler() {
+    static ONCE: OnceLock<()> = OnceLock::new();
+    ONCE.get_or_init(|| unsafe {
+        for sig in [libc::SIGSEGV, libc::SIGBUS, libc::SIGILL, libc::SIGFPE] {
+            let prev = libc::signal(sig, fault_handler as usize as extern "C" fn(i32));
+            if sig == libc::SIGBUS {
+                PREV_HANDLER.store(prev as usize, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
+    });
+}
+
+/// Run `f`; on a native fault return Err(signal number) instead of dying.
+fn guarded<T>(f: impl FnOnce() -> T) -> Result<T, i32> {
+    install_fault_handler();
+    let buf = Box::into_raw(Box::new(SigJmpBuf([0; 64])));
+    FAULT_GUARD.with(|g| g.set(buf));
+    let rc = unsafe { sigsetjmp(buf, 1) };
+    if rc != 0 {
+        FAULT_GUARD.with(|g| g.set(std::ptr::null_mut()));
+        drop(unsafe { Box::from_raw(buf) });
+        return Err(rc);
+    }
+    let result = f();
+    FAULT_GUARD.with(|g| g.set(std::ptr::null_mut()));
+    drop(unsafe { Box::from_raw(buf) });
+    Ok(result)
+}
+
+fn fault_name(sig: i32) -> &'static str {
+    match sig {
+        libc::SIGSEGV => "SIGSEGV",
+        libc::SIGBUS => "SIGBUS",
+        libc::SIGILL => "SIGILL",
+        libc::SIGFPE => "SIGFPE",
+        _ => "native fault",
+    }
+}
+
 fn write_error(error_out: *mut *mut c_char, msg: &str) {
     if error_out.is_null() {
         return;
@@ -229,7 +310,7 @@ pub unsafe extern "C" fn iapk_engine_create(
     let cfg = &*config;
     let cbs = *callbacks;
 
-    let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<IapkEngine, String> {
+    let res = guarded(|| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<IapkEngine, String> {
         let system_dir = cstr_to_string(cfg.system_dir);
         let data_dir = cstr_to_string(cfg.data_dir);
         let apk_guest_path = cstr_to_string(cfg.apk_guest_path);
@@ -297,15 +378,22 @@ pub unsafe extern "C" fn iapk_engine_create(
             audio_enabled,
             exited: false,
         })
-    }));
+    })));
 
     match res {
-        Ok(Ok(engine)) => Box::into_raw(Box::new(engine)),
-        Ok(Err(e)) => {
+        Ok(Ok(Ok(engine))) => Box::into_raw(Box::new(engine)),
+        Ok(Ok(Err(e))) => {
             write_error(error_out, &e);
             std::ptr::null_mut()
         }
-        Err(_) => {
+        Err(sig) => {
+            write_error(
+                error_out,
+                &format!("Native fault {} while booting Android runtime (guest native code)", fault_name(sig)),
+            );
+            std::ptr::null_mut()
+        }
+        Ok(Err(_)) => {
             write_error(error_out, &format!("Rust panic while booting Android runtime: {}", last_panic_message()));
             std::ptr::null_mut()
         }
@@ -317,11 +405,13 @@ pub unsafe extern "C" fn iapk_engine_destroy(engine: *mut IapkEngine) {
     if engine.is_null() {
         return;
     }
-    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let mut eng = Box::from_raw(engine);
-        eng.machine.vm.ext.files.fs.sync();
-        drop(eng);
-    }));
+    let _ = guarded(|| {
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let mut eng = Box::from_raw(engine);
+            eng.machine.vm.ext.files.fs.sync();
+            drop(eng);
+        }));
+    });
 }
 
 #[no_mangle]
@@ -333,7 +423,7 @@ pub unsafe extern "C" fn iapk_engine_step(engine: *mut IapkEngine, max_ms: f64) 
     if eng.exited {
         return -1.0;
     }
-    let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    let res = guarded(|| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let budget_ns = (max_ms.clamp(0.5, 50.0) * 1e6) as u64;
         let next_ns = eng.machine.step(budget_ns);
         let events = eng.machine.events();
@@ -359,11 +449,20 @@ pub unsafe extern "C" fn iapk_engine_step(engine: *mut IapkEngine, max_ms: f64) 
         } else {
             (next_ns as f64 / 1e6).clamp(0.0, 50.0)
         }
-    }));
+    })));
 
     match res {
-        Ok(ms) => ms,
-        Err(_) => {
+        Ok(Ok(ms)) => ms,
+        Err(sig) => {
+            eng.exited = true;
+            emit_event(
+                &eng.callbacks,
+                IAPK_EVENT_CRASH,
+                &format!("Native fault {} in guest code — app Android đã dừng, iAPK vẫn sống", fault_name(sig)),
+            );
+            -1.0
+        }
+        Ok(Err(_)) => {
             eng.exited = true;
             emit_event(&eng.callbacks, IAPK_EVENT_CRASH, &format!("VM runtime panic: {}", last_panic_message()));
             -1.0
@@ -384,13 +483,24 @@ unsafe fn guard_ffi(engine: *mut IapkEngine, f: impl FnOnce(&mut IapkEngine)) {
     }
     install_panic_hook();
     let eng = &mut *engine;
-    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(eng))).is_err() {
-        eng.exited = true;
-        emit_event(
-            &eng.callbacks,
-            IAPK_EVENT_CRASH,
-            &format!("VM runtime panic: {}", last_panic_message()),
-        );
+    match guarded(|| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(eng)))) {
+        Ok(Ok(())) => {}
+        Ok(Err(_)) => {
+            eng.exited = true;
+            emit_event(
+                &eng.callbacks,
+                IAPK_EVENT_CRASH,
+                &format!("VM runtime panic: {}", last_panic_message()),
+            );
+        }
+        Err(sig) => {
+            eng.exited = true;
+            emit_event(
+                &eng.callbacks,
+                IAPK_EVENT_CRASH,
+                &format!("Native fault {} in guest code — app Android đã dừng, iAPK vẫn sống", fault_name(sig)),
+            );
+        }
     }
 }
 
