@@ -189,7 +189,7 @@ fn install_fault_handler() {
     static ONCE: OnceLock<()> = OnceLock::new();
     ONCE.get_or_init(|| unsafe {
         for sig in [libc::SIGSEGV, libc::SIGBUS, libc::SIGILL, libc::SIGFPE] {
-            let prev = libc::signal(sig, fault_handler as usize as extern "C" fn(i32));
+            let prev = libc::signal(sig, fault_handler as usize);
             if sig == libc::SIGBUS {
                 PREV_HANDLER.store(prev as usize, std::sync::atomic::Ordering::Relaxed);
             }
