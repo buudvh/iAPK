@@ -86,20 +86,25 @@ jobs:
           path: build/iAPK.ipa
           retention-days: 30
 
-      - name: Publish rolling GitHub Release (latest-ipa)
+      # Tự release mỗi lượt build main: release `build-<số build>` giữ mọi bản +
+      # nguồn LiveContainer `apps.json` ở nhánh `source` (5 bản mới nhất),
+      # như FreeBook. Thêm nguồn vào LiveContainer:
+      # https://raw.githubusercontent.com/buudvh/iAPK/source/apps.json
+      - name: Publish GitHub Release + LiveContainer Source
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          TAG="latest-ipa"
-          NOTES="Unsigned iAPK IPA (iOS 15.0+, arm64) built from commit \`${GITHUB_SHA::7}\` (run #${GITHUB_RUN_NUMBER}). Sideload via **SideStore**, **LiveContainer**, or **TrollStore**."
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" build/iAPK.ipa --clobber
-            gh release edit "$TAG" --notes "$NOTES"
-          else
-            gh release create "$TAG" build/iAPK.ipa \
-              --title "iAPK Latest Build (Unsigned IPA)" \
-              --notes "$NOTES" \
-              --prerelease
-          fi
+          VERSION=$(sed -n 's/.*MARKETING_VERSION: "\([^"]*\)".*/\1/p' project.yml | head -1)
+          test -n "$VERSION"
+          NOTES=$(git log -1 --pretty=format:"%B")
+          python3 Scripts/ci/publish_altstore_source.py \
+            --ipa build/iAPK.ipa \
+            --version "$VERSION" \
+            --build "${{ github.run_number }}" \
+            --notes "$NOTES" \
+            --icon Sources/iAPK/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png \
+            --keep 5
+          echo "Nguồn LiveContainer: https://raw.githubusercontent.com/${REPO}/source/apps.json"

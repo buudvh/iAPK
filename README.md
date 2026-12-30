@@ -20,7 +20,7 @@
    - Workflow tự dựng gói `tinydroid-android11-image.zip` + `.sha256`, đăng lên Hugging Face `raikiri1498/iAPKData` (cần secret `HF_TOKEN` quyền ghi dataset; app tải từ link trong `data-urls.json`) và Release `system-image-v1` làm bản dự phòng. Đổi link/SHA/dung lượng gói mới thì sửa `data-urls.json`, không sửa code.
 2. **Build file `iAPK.ipa`**:
    - Vào tab **Actions → Build iAPK Unsigned IPA** (tự chạy khi push lên `main` hoặc chạy tay).
-   - Tải `iAPK.ipa` từ Artifact hoặc Release `latest-ipa`, sau đó cài qua **SideStore**, **LiveContainer** hoặc **TrollStore**.
+   - Mỗi lượt build `main` tự đăng Release `build-<số build>` (giữ mọi bản) và cập nhật nguồn LiveContainer ở nhánh `source`. Thêm nguồn vào **LiveContainer** (hoặc SideStore/AltStore): `https://raw.githubusercontent.com/buudvh/iAPK/source/apps.json` — app hiện trong nguồn, bấm cài/cập nhật ngay trong LiveContainer.
 
 ## Lộ trình Mốc 2
 
