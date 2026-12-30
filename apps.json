@@ -14,6 +14,15 @@
       "tintColor": "#29C780",
       "versions": [
         {
+          "version": "0.1.16",
+          "buildVersion": "16",
+          "date": "2026-12-30T22:06:19Z",
+          "localizedDescription": "chore(image): pin CJK system image v2-cjk sha/size (HF a9399b1)",
+          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-16/iAPK-0.1.16-16.ipa",
+          "size": 6297426,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.1.15",
           "buildVersion": "15",
           "date": "2026-12-30T21:47:55Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-12/iAPK-0.1.0-12.ipa",
           "size": 6279908,
           "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.0",
-          "buildVersion": "7",
-          "date": "2026-12-30T17:02:19Z",
-          "localizedDescription": "fix(log): persistent crash-proof logcat + real Rust panic messages\n\nDevice test: running an APK crashed the app and no log was visible. Logs lived only in memory and arrived via the main queue, so a native crash took them all. Now: LogStore appends every entry synchronously to ApplicationSupport/iAPK/Logs/logcat.txt on the emitting thread, previous session tail loads on launch, a session marker detects unclean exit and opens the Logs tab, and a signal handler writes a final FATAL line. Runtime breadcrumbs mark launch/engine_create/step-exit/destroy. Rust panic hook captures payload+location; all FFI entrypoints catch_unwind and emit the real panic message as a crash event instead of aborting.",
-          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-7/iAPK-0.1.0-7.ipa",
-          "size": 5828066,
-          "minOSVersion": "15.0"
         }
       ],
-      "version": "0.1.15",
-      "versionDate": "2026-12-30T21:47:55Z",
-      "versionDescription": "feat(advanced): WKWebView bridge step 1 + real capability status\n\nGuest ACTION_VIEW http(s) links (host command 'url ...', previously\ndropped) now open in a WKWebView overlay inside iAPK. Advanced section\nshows measured status: Metal device, JIT availability probe, instead of\nroadmap labels. In-app android.webkit over WKWebView (CDP emulation) and\nANGLE GLES remain next steps.",
-      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-15/iAPK-0.1.15-15.ipa",
-      "size": 6297423,
+      "version": "0.1.16",
+      "versionDate": "2026-12-30T22:06:19Z",
+      "versionDescription": "chore(image): pin CJK system image v2-cjk sha/size (HF a9399b1)",
+      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-16/iAPK-0.1.16-16.ipa",
+      "size": 6297426,
       "appPermissions": {}
     }
   ],
