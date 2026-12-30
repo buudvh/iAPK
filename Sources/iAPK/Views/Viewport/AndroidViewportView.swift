@@ -45,6 +45,12 @@ struct AndroidViewportView: View {
                 }
             }
 
+            if let webURL = runtime.webURL {
+                WebBridgeView(url: webURL) { runtime.webURL = nil }
+                    .ignoresSafeArea(edges: .bottom)
+                    .zIndex(10)
+            }
+
             FloatingControlsOverlay(
                 style: appState.settings.floatingControlStyle,
                 appName: app.displayName,

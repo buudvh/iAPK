@@ -19,6 +19,7 @@ final class AndroidRuntimeEngine: ObservableObject {
     @Published private(set) var rssMB: Double = 0
     @Published private(set) var fpsEstimate: Int = 0
     @Published private(set) var keyboardRequested: Bool = false
+    @Published var webURL: URL?
 
     var onLog: ((LogEntry) -> Void)?
     /// Called on the VM thread when the engine loop ends (clean or guest crash).
@@ -371,6 +372,13 @@ final class AndroidRuntimeEngine: ObservableObject {
                 self.state = .crashed(payload.isEmpty ? "Ứng dụng Android bị dừng đột ngột." : payload)
             case Int32(IAPK_EVENT_EXIT):
                 self.state = .exited
+            case Int32(IAPK_EVENT_OTHER):
+                // Guest host commands: "url <link>" is ACTION_VIEW http(s).
+                if payload.hasPrefix("url "),
+                   let url = URL(string: String(payload.dropFirst(4))),
+                   url.scheme == "http" || url.scheme == "https" {
+                    self.webURL = url
+                }
             default:
                 break
             }

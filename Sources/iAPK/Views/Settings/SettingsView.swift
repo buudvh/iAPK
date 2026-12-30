@@ -169,11 +169,14 @@ struct SettingsView: View {
                     }
                 }
 
-                // Milestone 2 Roadmap
-                Section("Nâng cao (Lộ trình Mốc 2)") {
-                    roadmapRow("WKWebView Bridge", icon: "safari.fill", color: .blue)
-                    roadmapRow("GPU Metal (ANGLE GLES 3)", icon: "cube.transparent.fill", color: .cyan)
-                    roadmapRow("Tăng tốc StikJIT (ARM64)", icon: "bolt.fill", color: .yellow)
+                // Advanced: real status, not roadmap promises.
+                Section("Nâng cao") {
+                    advancedRow("WKWebView Bridge", icon: "safari.fill", color: .blue,
+                                status: "Link ngoài mở trong iAPK; WebView trong app đang làm")
+                    advancedRow("GPU Metal (ANGLE GLES 3)", icon: "cube.transparent.fill", color: .cyan,
+                                status: "\(AdvancedCapabilities.metalDeviceName) · GLES guest vẫn phần mềm")
+                    advancedRow("Tăng tốc StikJIT (ARM64)", icon: "bolt.fill", color: .yellow,
+                                status: AdvancedCapabilities.jitAvailable ? "JIT khả dụng" : "Chưa có JIT (LiveContainer thường)")
                 }
 
                 Section {
@@ -247,18 +250,15 @@ struct SettingsView: View {
         }
     }
 
-    private func roadmapRow(_ title: String, icon: String, color: Color) -> some View {
+    private func advancedRow(_ title: String, icon: String, color: Color, status: String) -> some View {
         HStack(spacing: 12) {
-            squircleIcon(icon, color: color.opacity(0.65))
-            Text(title)
-                .foregroundColor(.secondary)
-            Spacer()
-            Text("Mốc 2")
-                .font(.caption.weight(.medium))
-                .foregroundColor(.secondary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(Color(UIColor.tertiarySystemFill), in: Capsule())
+            squircleIcon(icon, color: color)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(status)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
         }
     }
 }
