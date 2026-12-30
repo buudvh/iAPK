@@ -42,7 +42,7 @@ final class SystemImageManager: NSObject, ObservableObject {
         }
     }
 
-    static func isValidImageDirectory(_ dir: URL) -> Bool {
+    nonisolated static func isValidImageDirectory(_ dir: URL) -> Bool {
         let fm = FileManager.default
         let fw = dir.appendingPathComponent("system/framework")
         let td = fw.appendingPathComponent("tinydroid.dex").path
@@ -110,7 +110,7 @@ final class SystemImageManager: NSObject, ObservableObject {
         refreshStatus()
     }
 
-    private static func installZipArchive(
+    private nonisolated static func installZipArchive(
         at zipURL: URL,
         into targetDir: URL,
         expectedSHA256: String?,
@@ -157,7 +157,7 @@ final class SystemImageManager: NSObject, ObservableObject {
         try fm.moveItem(at: resolvedRoot, to: targetDir)
     }
 
-    private static func computeSHA256(of fileURL: URL) throws -> String {
+    private nonisolated static func computeSHA256(of fileURL: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: fileURL)
         defer { try? handle.close() }
         var hasher = SHA256()
@@ -171,7 +171,7 @@ final class SystemImageManager: NSObject, ObservableObject {
 
     /// Prefer the checksum published next to the archive; fall back to the
     /// SHA-256 pinned in data-urls.json so verification never silently skips.
-    private static func fetchSHA256(from shaURLString: String, pinned: String) async -> String {
+    private nonisolated static func fetchSHA256(from shaURLString: String, pinned: String) async -> String {
         if let shaURL = URL(string: shaURLString),
            let (data, resp) = try? await URLSession.shared.data(from: shaURL),
            let http = resp as? HTTPURLResponse, http.statusCode == 200,
@@ -183,7 +183,7 @@ final class SystemImageManager: NSObject, ObservableObject {
         return pinned
     }
 
-    private static func directorySize(at url: URL) -> Int64 {
+    private nonisolated static func directorySize(at url: URL) -> Int64 {
         let fm = FileManager.default
         guard let enumerator = fm.enumerator(
             at: url,

@@ -34,8 +34,8 @@ struct SystemImageSetupView: View {
             .background(Color(UIColor.systemGroupedBackground).ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if allowDismiss {
-                    ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    if allowDismiss {
                         Button("Xong") { dismiss() }
                             .font(.body.weight(.semibold))
                     }
