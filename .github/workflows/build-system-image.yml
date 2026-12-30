@@ -8,6 +8,7 @@ on:
       - 'vendor/tinydroid/java/**'
       - 'vendor/tinydroid/apps/**'
       - 'vendor/tinydroid/tools/**'
+      - 'vendor/tinydroid/tests/**'
       - 'Scripts/build_system_image.sh'
       - '.github/workflows/build-system-image.yml'
 
