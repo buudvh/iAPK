@@ -45,6 +45,7 @@ targets:
           - "-liapk_core"
           - "-lz"
           - "-liconv"
+          - "-lcompression"
         CODE_SIGN_STYLE: Manual
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGNING_ALLOWED: NO
@@ -56,5 +57,3 @@ targets:
       - sdk: CoreGraphics.framework
       - sdk: QuartzCore.framework
       - sdk: UniformTypeIdentifiers.framework
-      - sdk: Compression.framework
-      - sdk: CryptoKit.framework
