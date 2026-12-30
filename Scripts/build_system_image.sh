@@ -6,6 +6,9 @@ TD_DIR="$ROOT_DIR/vendor/tinydroid"
 OUT_DIR="${1:-$ROOT_DIR/build/system-image}"
 
 mkdir -p "$OUT_DIR"
+# Resolve to an absolute path: packaging runs from inside the image dir,
+# where a relative OUT_DIR (as passed by CI) would point somewhere else.
+OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 cd "$TD_DIR"
 
 echo "==> Running TinyDroid setup.sh (downloads official AOSP Android 11 arm64-v8a image)..."
