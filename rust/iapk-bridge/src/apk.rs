@@ -254,8 +254,15 @@ fn resolve_arsc(arsc: &[u8], res_id: u32, want_file: bool) -> Option<String> {
                                                 if vtype == 0x03 {
                                                     if let Some(v) = global.get(vdata as usize) {
                                                         if !v.is_empty() {
-                                                            let score = lang_score * 10000
-                                                                + if want_file { density } else { 0 };
+                                                            // anydpi density is 65534 and usually points at
+                                                            // adaptive-icon XML; a real raster at a normal
+                                                            // density is what we want for an icon file.
+                                                            let file_score = if want_file {
+                                                                let raster = if v.ends_with(".png") || v.ends_with(".webp") { 100_000 } else { 0 };
+                                                                let d = if density >= 10000 { 0 } else { density };
+                                                                raster + d
+                                                            } else { 0 };
+                                                            let score = lang_score * 10000 + file_score;
                                                             if best.as_ref().map_or(true, |(bs, _)| score > *bs) {
                                                                 best = Some((score, v.clone()));
                                                             }
@@ -391,6 +398,8 @@ fn score_icon_path(name: &str) -> i32 {
         score += 100;
     } else if lower.contains("app_icon") || lower.contains("icon") {
         score += 40;
+    } else if lower.contains("mipmap") {
+        score += 20;
     } else {
         return -1;
     }
