@@ -14,6 +14,15 @@
       "tintColor": "#29C780",
       "versions": [
         {
+          "version": "0.1.23",
+          "buildVersion": "23",
+          "date": "2026-12-31T01:55:36Z",
+          "localizedDescription": "fix(apk): icon resolve prefers raster over anydpi adaptive XML\n\nanydpi config density is 65534, so resolve_arsc picked the adaptive-icon\nXML over xxxhdpi PNG variants of the same resource and vBook fell back\nto a letter icon. Score raster extensions first and ignore the anydpi\ndensity sentinel; also accept any mipmap raster in the fallback scan.",
+          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-23/iAPK-0.1.23-23.ipa",
+          "size": 6346080,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.1.22",
           "buildVersion": "22",
           "date": "2026-12-31T01:43:27Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-17/iAPK-0.1.17-17.ipa",
           "size": 6326278,
           "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.16",
-          "buildVersion": "16",
-          "date": "2026-12-30T22:06:19Z",
-          "localizedDescription": "chore(image): pin CJK system image v2-cjk sha/size (HF a9399b1)",
-          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-16/iAPK-0.1.16-16.ipa",
-          "size": 6297426,
-          "minOSVersion": "15.0"
         }
       ],
-      "version": "0.1.22",
-      "versionDate": "2026-12-31T01:43:27Z",
-      "versionDescription": "fix(web): remove stray place case from touch()",
-      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-22/iAPK-0.1.22-22.ipa",
-      "size": 6346130,
+      "version": "0.1.23",
+      "versionDate": "2026-12-31T01:55:36Z",
+      "versionDescription": "fix(apk): icon resolve prefers raster over anydpi adaptive XML\n\nanydpi config density is 65534, so resolve_arsc picked the adaptive-icon\nXML over xxxhdpi PNG variants of the same resource and vBook fell back\nto a letter icon. Score raster extensions first and ignore the anydpi\ndensity sentinel; also accept any mipmap raster in the fallback scan.",
+      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-23/iAPK-0.1.23-23.ipa",
+      "size": 6346080,
       "appPermissions": {}
     }
   ],
