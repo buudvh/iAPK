@@ -14,6 +14,15 @@
       "tintColor": "#29C780",
       "versions": [
         {
+          "version": "0.1.34",
+          "buildVersion": "34",
+          "date": "2026-12-31T09:48:46Z",
+          "localizedDescription": "fix(jit64): why() must not probe exec memory (kills app on iOS)",
+          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-34/iAPK-0.1.34-34.ipa",
+          "size": 6351735,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.1.33",
           "buildVersion": "33",
           "date": "2026-12-31T05:49:24Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-30/iAPK-0.1.30-30.ipa",
           "size": 6357146,
           "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.26",
-          "buildVersion": "26",
-          "date": "2026-12-31T02:24:18Z",
-          "localizedDescription": "fix(gl): EAGLSharegroup optional handling",
-          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-26/iAPK-0.1.26-26.ipa",
-          "size": 6349421,
-          "minOSVersion": "15.0"
         }
       ],
-      "version": "0.1.33",
-      "versionDate": "2026-12-31T05:49:24Z",
-      "versionDescription": "fix(jit64): disable JIT on device (crash on open), interpreter only",
-      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-33/iAPK-0.1.33-33.ipa",
-      "size": 6354240,
+      "version": "0.1.34",
+      "versionDate": "2026-12-31T09:48:46Z",
+      "versionDescription": "fix(jit64): why() must not probe exec memory (kills app on iOS)",
+      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-34/iAPK-0.1.34-34.ipa",
+      "size": 6351735,
       "appPermissions": {}
     }
   ],
