@@ -14,6 +14,15 @@
       "tintColor": "#29C780",
       "versions": [
         {
+          "version": "0.1.17",
+          "buildVersion": "17",
+          "date": "2026-12-31T00:13:11Z",
+          "localizedDescription": "feat(web): guest android.webkit on WKWebView (CDP subset emulation)\n\nBridge gains on_web callback + iapk_web_push queue; Host::web/web_said\nwire tinydroid.WebEngine to Swift WebEngineHost: offscreen WKWebView per\npage, navigation/lifecycle events, Runtime.evaluate, __android_say\nbinding, screencast via periodic snapshots, touch/key/text synthesized\nas DOM events, screenshot/PDF, JS dialogs. Fetch interception is not\nemulated (shouldInterceptRequest not called).",
+          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-17/iAPK-0.1.17-17.ipa",
+          "size": 6326278,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.1.16",
           "buildVersion": "16",
           "date": "2026-12-30T22:06:19Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-13/iAPK-0.1.0-13.ipa",
           "size": 6282808,
           "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.0",
-          "buildVersion": "12",
-          "date": "2026-12-30T18:29:01Z",
-          "localizedDescription": "feat(icon): new light app icon, green Android head in blue tile",
-          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-12/iAPK-0.1.0-12.ipa",
-          "size": 6279908,
-          "minOSVersion": "15.0"
         }
       ],
-      "version": "0.1.16",
-      "versionDate": "2026-12-30T22:06:19Z",
-      "versionDescription": "chore(image): pin CJK system image v2-cjk sha/size (HF a9399b1)",
-      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-16/iAPK-0.1.16-16.ipa",
-      "size": 6297426,
+      "version": "0.1.17",
+      "versionDate": "2026-12-31T00:13:11Z",
+      "versionDescription": "feat(web): guest android.webkit on WKWebView (CDP subset emulation)\n\nBridge gains on_web callback + iapk_web_push queue; Host::web/web_said\nwire tinydroid.WebEngine to Swift WebEngineHost: offscreen WKWebView per\npage, navigation/lifecycle events, Runtime.evaluate, __android_say\nbinding, screencast via periodic snapshots, touch/key/text synthesized\nas DOM events, screenshot/PDF, JS dialogs. Fetch interception is not\nemulated (shouldInterceptRequest not called).",
+      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-17/iAPK-0.1.17-17.ipa",
+      "size": 6326278,
       "appPermissions": {}
     }
   ],
