@@ -14,6 +14,15 @@
       "tintColor": "#29C780",
       "versions": [
         {
+          "version": "0.1.18",
+          "buildVersion": "18",
+          "date": "2026-12-31T00:42:07Z",
+          "localizedDescription": "fix(web,apk): screencast JSON prefix + snapshot pixels; real label/icon via resources.arsc\n\nCore sniffs {\"method\":\"... and {\"id\":N,\"result\":{\"data\":\" prefixes to\nintercept screencast pictures into the guest bitmap; JSONSerialization\nkey order broke that, so WebView pages loaded (title showed) but stayed\nblank. Fix key order by hand and request snapshot width in points so\npixels match the guest bitmap size.\n\nAPK label/icon: manifest label is usually a resource reference, which\nfell back to the package tail (com.vbook.android -> 'Android') and no\nicon. Parse resources.arsc to resolve label (vi/default/en) and the\nmanifest icon file (highest density); re-inspect installed apps on load\nso existing entries pick up real name/icon.",
+          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-18/iAPK-0.1.18-18.ipa",
+          "size": 6333832,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.1.17",
           "buildVersion": "17",
           "date": "2026-12-31T00:13:11Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-14/iAPK-0.1.14-14.ipa",
           "size": 6287154,
           "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.0",
-          "buildVersion": "13",
-          "date": "2026-12-30T21:16:40Z",
-          "localizedDescription": "fix(native): MAP_FIXED populate in place on 16K pages, munmap only full host pages\n\nGuest ELF segments are 4K-aligned; host mmap elsewhere left the requested\naddress zero-filled, so the native linker jumped into a zero page (SIGILL,\nno dlopen, Conscrypt UnsatisfiedLinkError killing vBook). Populate the\nreservation in place. Also prune library entries the guest deleted\n(32-bit-only bundles like Novel Reader).",
-          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-13/iAPK-0.1.0-13.ipa",
-          "size": 6282808,
-          "minOSVersion": "15.0"
         }
       ],
-      "version": "0.1.17",
-      "versionDate": "2026-12-31T00:13:11Z",
-      "versionDescription": "feat(web): guest android.webkit on WKWebView (CDP subset emulation)\n\nBridge gains on_web callback + iapk_web_push queue; Host::web/web_said\nwire tinydroid.WebEngine to Swift WebEngineHost: offscreen WKWebView per\npage, navigation/lifecycle events, Runtime.evaluate, __android_say\nbinding, screencast via periodic snapshots, touch/key/text synthesized\nas DOM events, screenshot/PDF, JS dialogs. Fetch interception is not\nemulated (shouldInterceptRequest not called).",
-      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-17/iAPK-0.1.17-17.ipa",
-      "size": 6326278,
+      "version": "0.1.18",
+      "versionDate": "2026-12-31T00:42:07Z",
+      "versionDescription": "fix(web,apk): screencast JSON prefix + snapshot pixels; real label/icon via resources.arsc\n\nCore sniffs {\"method\":\"... and {\"id\":N,\"result\":{\"data\":\" prefixes to\nintercept screencast pictures into the guest bitmap; JSONSerialization\nkey order broke that, so WebView pages loaded (title showed) but stayed\nblank. Fix key order by hand and request snapshot width in points so\npixels match the guest bitmap size.\n\nAPK label/icon: manifest label is usually a resource reference, which\nfell back to the package tail (com.vbook.android -> 'Android') and no\nicon. Parse resources.arsc to resolve label (vi/default/en) and the\nmanifest icon file (highest density); re-inspect installed apps on load\nso existing entries pick up real name/icon.",
+      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-18/iAPK-0.1.18-18.ipa",
+      "size": 6333832,
       "appPermissions": {}
     }
   ],
