@@ -17,8 +17,10 @@ final class GLDriverHost {
         switch op {
         case 0:
             let sharegroup = contexts[arg]?.sharegroup
-            guard let ctx = EAGLContext(api: .openGLES3, sharegroup: sharegroup)
-                    ?? EAGLContext(api: .openGLES2, sharegroup: sharegroup) else { return 0 }
+            let ctx = sharegroup.flatMap { EAGLContext(api: .openGLES3, sharegroup: $0) }
+                ?? EAGLContext(api: .openGLES3)
+                ?? EAGLContext(api: .openGLES2)
+            guard let ctx else { return 0 }
             let id = next
             next += 1
             contexts[id] = ctx
