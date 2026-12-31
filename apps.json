@@ -14,6 +14,15 @@
       "tintColor": "#29C780",
       "versions": [
         {
+          "version": "0.1.33",
+          "buildVersion": "33",
+          "date": "2026-12-31T05:49:24Z",
+          "localizedDescription": "fix(jit64): disable JIT on device (crash on open), interpreter only",
+          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-33/iAPK-0.1.33-33.ipa",
+          "size": 6354240,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.1.32",
           "buildVersion": "32",
           "date": "2026-12-31T04:11:15Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-26/iAPK-0.1.26-26.ipa",
           "size": 6349421,
           "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.23",
-          "buildVersion": "23",
-          "date": "2026-12-31T01:55:36Z",
-          "localizedDescription": "fix(apk): icon resolve prefers raster over anydpi adaptive XML\n\nanydpi config density is 65534, so resolve_arsc picked the adaptive-icon\nXML over xxxhdpi PNG variants of the same resource and vBook fell back\nto a letter icon. Score raster extensions first and ignore the anydpi\ndensity sentinel; also accept any mipmap raster in the fallback scan.",
-          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-23/iAPK-0.1.23-23.ipa",
-          "size": 6346080,
-          "minOSVersion": "15.0"
         }
       ],
-      "version": "0.1.32",
-      "versionDate": "2026-12-31T04:11:15Z",
-      "versionDescription": "ui(settings): JIT ARM64 stage 1 status",
-      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-32/iAPK-0.1.32-32.ipa",
-      "size": 6357060,
+      "version": "0.1.33",
+      "versionDate": "2026-12-31T05:49:24Z",
+      "versionDescription": "fix(jit64): disable JIT on device (crash on open), interpreter only",
+      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-33/iAPK-0.1.33-33.ipa",
+      "size": 6354240,
       "appPermissions": {}
     }
   ],
