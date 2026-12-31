@@ -14,7 +14,7 @@ pub mod jit;
 #[cfg(any(target_arch = "aarch64", test))]
 pub mod jit64;
 #[cfg(target_arch = "aarch64")]
-pub mod jit { pub use super::jit64::{held, invalidate, on, report, run, why}; }
+pub mod jit { pub use super::jit64::{held, invalidate, report, run, why}; pub fn on() -> bool { false } } // JIT off: crashed on device 31/12, interpreter only
 /// Without a translator for this machine
 #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
 pub mod jit { pub fn invalidate(_: u64, _: u64) {} pub fn on() -> bool { false } pub fn held() -> usize { 0 } pub fn why() -> Option<&'static str> { None } pub fn report() -> String { "no translator for this machine".into() } }

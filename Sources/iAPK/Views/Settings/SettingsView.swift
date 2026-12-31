@@ -176,7 +176,7 @@ struct SettingsView: View {
                     advancedRow("GPU Metal (ANGLE GLES 3)", icon: "cube.transparent.fill", color: .cyan,
                                 status: "\(AdvancedCapabilities.metalDeviceName) · GLES guest qua GPU (OpenGL ES 3)")
                     advancedRow("Tăng tốc StikJIT (ARM64)", icon: "bolt.fill", color: .yellow,
-                                status: AdvancedCapabilities.jitAvailable ? "JIT khả dụng · codegen ARM64 giai đoạn 1" : "Chưa có JIT (LiveContainer thường)")
+                                status: AdvancedCapabilities.jitAvailable ? "JIT khả dụng (codegen ARM64 đang tắt)" : "Chưa có JIT (LiveContainer thường)")
                 }
 
                 Section {
