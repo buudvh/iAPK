@@ -96,13 +96,15 @@ fn parse_string_pool(chunk: &[u8]) -> Vec<String> {
     out
 }
 
-fn parse_manifest_axml(data: &[u8]) -> (String, String, String) {
+fn parse_manifest_axml(data: &[u8]) -> (String, String, String, u32, u32) {
     let mut pkg = String::new();
     let mut version = String::new();
     let mut label = String::new();
+    let mut label_res = 0u32;
+    let mut icon_res = 0u32;
 
     if data.len() < 8 || rd16(data, 0) != 0x0003 {
-        return (pkg, version, label);
+        return (pkg, version, label, 0, 0);
     }
 
     let mut strings: Vec<String> = Vec::new();
@@ -160,11 +162,15 @@ fn parse_manifest_axml(data: &[u8]) -> (String, String, String) {
                                 }
                             }
                         } else if tag_name == "application" && aname == "label" {
-                            if let Some(v) = str_val {
+                            if val_type == 0x01 {
+                                label_res = val_data;
+                            } else if let Some(v) = str_val {
                                 if !v.is_empty() && !v.starts_with('@') {
                                     label = v;
                                 }
                             }
+                        } else if tag_name == "application" && aname == "icon" && val_type == 0x01 {
+                            icon_res = val_data;
                         }
                     }
                 }
@@ -175,7 +181,101 @@ fn parse_manifest_axml(data: &[u8]) -> (String, String, String) {
         pos += clen;
     }
 
-    (pkg, version, label)
+    (pkg, version, label, label_res, icon_res)
+}
+
+
+/// Resolve a resource id in resources.arsc to its string value (app label)
+/// or file path (icon). Picks the default/vi/en config; for file paths the
+/// highest-density variant wins. Adaptive-icon XML resolves to its
+/// foreground drawable when possible.
+fn resolve_arsc(arsc: &[u8], res_id: u32, want_file: bool) -> Option<String> {
+    if arsc.len() < 12 || rd16(arsc, 0) != 0x0002 {
+        return None;
+    }
+    let pkg_id = (res_id >> 24) as u8;
+    let type_id = ((res_id >> 16) & 0xff) as u8;
+    let entry_id = (res_id & 0xffff) as usize;
+    let mut global: Vec<String> = Vec::new();
+    let mut best: Option<(i32, String)> = None;
+    let mut pos = rd16(arsc, 2) as usize;
+    while pos + 8 <= arsc.len() {
+        let ctype = rd16(arsc, pos);
+        let clen = rd32(arsc, pos + 4) as usize;
+        if clen < 8 || pos + clen > arsc.len() {
+            break;
+        }
+        let chunk = &arsc[pos..pos + clen];
+        match ctype {
+            0x0001 => global = parse_string_pool(chunk),
+            0x0200 => {
+                // package: id at +8, then nested type/spec chunks
+                if chunk.len() > 12 && rd32(chunk, 8) as u8 == pkg_id {
+                    let mut p = rd16(chunk, 2) as usize;
+                    while p + 8 <= chunk.len() {
+                        let t = rd16(chunk, p);
+                        let l = rd32(chunk, p + 4) as usize;
+                        if l < 8 || p + l > chunk.len() {
+                            break;
+                        }
+                        if t == 0x0201 {
+                            // ResTable_type: id, flags, entryCount, entriesStart, config...
+                            let tc = &chunk[p..p + l];
+                            if tc.len() >= 20 && tc[8] == type_id {
+                                let count = rd32(tc, 12) as usize;
+                                let entries_start = rd32(tc, 16) as usize;
+                                let header = rd16(tc, 2) as usize;
+                                // config: size, mcc, mnc, language[2], country[2], ... density at +14
+                                let (lang, density) = if header >= 36 {
+                                    // config starts right after the fixed 20-byte type header
+                                    let lang = [tc[28], tc[29]];
+                                    let density = rd16(tc, 20 + 14) as i32;
+                                    (lang, density)
+                                } else {
+                                    ([0u8, 0], 0)
+                                };
+                                let lang_score = match &lang {
+                                    [0, 0] => 2,
+                                    b"vi" => 3,
+                                    b"en" => 1,
+                                    _ => 0,
+                                };
+                                if entry_id < count {
+                                    let off_pos = header + entry_id * 4;
+                                    if off_pos + 4 <= tc.len() {
+                                        let rel = rd32(tc, off_pos);
+                                        if rel != 0xffff_ffff {
+                                            let e = entries_start + rel as usize;
+                                            // ResTable_entry: size, flags, key; complex flag 0x0001
+                                            if e + 16 <= tc.len() && rd16(tc, e + 2) & 1 == 0 {
+                                                let vtype = tc[e + 11];
+                                                let vdata = rd32(tc, e + 12);
+                                                if vtype == 0x03 {
+                                                    if let Some(v) = global.get(vdata as usize) {
+                                                        if !v.is_empty() {
+                                                            let score = lang_score * 10000
+                                                                + if want_file { density } else { 0 };
+                                                            if best.as_ref().map_or(true, |(bs, _)| score > *bs) {
+                                                                best = Some((score, v.clone()));
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        p += l;
+                    }
+                }
+            }
+            _ => {}
+        }
+        pos += clen;
+    }
+    best.map(|(_, v)| v)
 }
 
 fn score_icon_path(name: &str) -> i32 {
@@ -238,7 +338,15 @@ fn inspect_apk_bytes(bytes: &[u8], fallback_name: &str) -> Option<ParsedApk> {
             }
 
             let manifest = z.read("AndroidManifest.xml")?;
-            let (pkg, version, mut label) = parse_manifest_axml(&manifest);
+            let (pkg, version, mut label, label_res, icon_res) = parse_manifest_axml(&manifest);
+            let arsc = z.read("resources.arsc").map(|c| c.into_owned());
+            if label.is_empty() && label_res != 0 {
+                if let Some(a) = &arsc {
+                    if let Some(v) = resolve_arsc(a, label_res, false) {
+                        label = v;
+                    }
+                }
+            }
 
             let mut best_icon_name: Option<String> = None;
             let mut best_score = 0i32;
@@ -253,9 +361,23 @@ fn inspect_apk_bytes(bytes: &[u8], fallback_name: &str) -> Option<ParsedApk> {
                 }
             }
 
-            let icon_png = best_icon_name
-                .and_then(|n| z.read(&n).map(|c| c.into_owned()))
-                .unwrap_or_default();
+            // Prefer the manifest icon resource (exact file via arsc);
+            // fall back to the best-scoring launcher PNG in the zip.
+            let mut icon_png = Vec::new();
+            if icon_res != 0 {
+                if let Some(a) = &arsc {
+                    if let Some(path) = resolve_arsc(a, icon_res, true) {
+                        if path.ends_with(".png") || path.ends_with(".webp") {
+                            icon_png = z.read(&path).map(|c| c.into_owned()).unwrap_or_default();
+                        }
+                    }
+                }
+            }
+            if icon_png.is_empty() {
+                icon_png = best_icon_name
+                    .and_then(|n| z.read(&n).map(|c| c.into_owned()))
+                    .unwrap_or_default();
+            }
 
             if label.is_empty() {
                 label = if !pkg.is_empty() {

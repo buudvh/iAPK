@@ -39,16 +39,20 @@ final class WebEngineHost: NSObject {
             cfg.userContentController.addUserScript(bridge)
         }
 
-        func push(_ obj: [String: Any]) {
+        // The core sniffs the JSON prefix ({"method":"... / {"id":N,"result":{"data":")
+        // to intercept screencast pictures, so key order is fixed by hand.
+        func json(_ obj: [String: Any]) -> String {
             guard let data = try? JSONSerialization.data(withJSONObject: obj),
-                  let s = String(data: data, encoding: .utf8) else { return }
-            s.withCString { iapk_web_push(Int32(id), $0) }
+                  let s = String(data: data, encoding: .utf8) else { return "{}" }
+            return s
         }
         func event(_ method: String, _ params: [String: Any]) {
-            push(["method": method, "params": params])
+            let s = "{\"method\":\"\(method)\",\"params\":\(json(params))}"
+            s.withCString { iapk_web_push(Int32(id), $0) }
         }
         func reply(_ id: Int, _ result: [String: Any]) {
-            push(["id": id, "result": result])
+            let s = "{\"id\":\(id),\"result\":\(json(result))}"
+            s.withCString { iapk_web_push(Int32(id), $0) }
         }
 
         // MARK: WKScriptMessageHandler (__android_say binding)
@@ -136,7 +140,7 @@ final class WebEngineHost: NSObject {
             session += 1
             let s = session
             let cfg = WKSnapshotConfiguration()
-            cfg.snapshotWidth = NSNumber(value: maxW)
+            cfg.snapshotWidth = NSNumber(value: Double(maxW) / Double(UIScreen.main.scale))
             web.takeSnapshot(with: cfg) { [weak self] image, _ in
                 guard let self else { return }
                 guard let image, let jpeg = image.jpegData(compressionQuality: 0.85) else {
@@ -266,7 +270,7 @@ final class WebEngineHost: NSObject {
             page.reply(id, [:])
         case "Page.captureScreenshot":
             let cfg = WKSnapshotConfiguration()
-            cfg.snapshotWidth = NSNumber(value: page.maxW)
+            cfg.snapshotWidth = NSNumber(value: Double(page.maxW) / Double(UIScreen.main.scale))
             web.takeSnapshot(with: cfg) { image, _ in
                 let b64 = image?.jpegData(compressionQuality: 0.85)?.base64EncodedString() ?? ""
                 page.reply(id, ["data": b64])

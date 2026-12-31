@@ -235,6 +235,44 @@ final class APKLibraryStore: ObservableObject {
             apps = alive
             save()
         }
+        refreshMetadata()
+    }
+
+    /// Re-inspect installed base.apk files so entries imported before the
+    /// resources.arsc label/icon resolution get their real name and icon.
+    private func refreshMetadata() {
+        var changed = false
+        for i in apps.indices {
+            let baseAPK = androidDataURL.appendingPathComponent(
+                "data/app/\(apps[i].id.uuidString)/base.apk")
+            guard FileManager.default.fileExists(atPath: baseAPK.path) else { continue }
+            let raw = baseAPK.path.withCString { iapk_inspect_apk($0) }
+            guard raw.valid else { continue }
+            defer { iapk_free_apk_info(raw) }
+            if let labelPtr = raw.app_label {
+                let label = String(cString: labelPtr)
+                if !label.isEmpty, label != apps[i].displayName {
+                    apps[i].displayName = label
+                    changed = true
+                }
+            }
+            if let iconPtr = raw.icon_png_data, raw.icon_png_len > 0 {
+                let data = Data(bytes: iconPtr, count: raw.icon_png_len)
+                if UIImage(data: data) != nil {
+                    let name = "\(apps[i].id.uuidString).png"
+                    let url = iconsURL.appendingPathComponent(name)
+                    if (try? Data(contentsOf: url)) != data {
+                        try? data.write(to: url, options: .atomic)
+                        changed = true
+                    }
+                    if apps[i].iconFileName != name {
+                        apps[i].iconFileName = name
+                        changed = true
+                    }
+                }
+            }
+        }
+        if changed { save() }
     }
 
     /// Bundles imported before the base.apk rename (e.g. APKPure XAPK whose
