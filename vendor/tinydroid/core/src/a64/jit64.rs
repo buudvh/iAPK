@@ -569,11 +569,11 @@ mod tests {
                 assert!(a.n && !a.z && !a.c && !a.vf); // subs x4, xzr, #1
             }
             if let Some((a, _)) = both(W32, |_, _| {}) {
-                assert_eq!(a.x[1], 0); // add w1 wraps and zero-extends
+                assert_eq!(a.x[1], 0x1_0000); // add w1: 0xffff + 1, zero-extended
                 assert_eq!(a.x[3], 27);
                 assert_eq!(a.x[4], 3 ^ (3u64.rotate_right(1)), "x4={:x}", a.x[4]);
-                assert_eq!(a.x[5], 0xffff_ffff);
-                assert!(a.n && !a.z && !a.c && !a.vf); // ands w5
+                assert_eq!(a.x[5], 0xffff);
+                assert!(!a.n && !a.z && !a.c && !a.vf); // ands w5
             }
             // flags that come in with the block decide its first branch
             let prog: &[u32] = &[
