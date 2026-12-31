@@ -80,6 +80,7 @@ pub struct IapkApkInfo {
     pub version_name: *mut c_char,
     pub icon_png_data: *mut u8,
     pub icon_png_len: usize,
+    pub icon_bg_argb: u32,
     pub valid: bool,
 }
 
@@ -627,6 +628,7 @@ pub unsafe extern "C" fn iapk_inspect_apk(host_apk_path: *const c_char) -> IapkA
         version_name: std::ptr::null_mut(),
         icon_png_data: std::ptr::null_mut(),
         icon_png_len: 0,
+        icon_bg_argb: 0,
         valid: false,
     };
     if host_apk_path.is_null() {
@@ -662,6 +664,7 @@ pub unsafe extern "C" fn iapk_inspect_apk(host_apk_path: *const c_char) -> IapkA
             .unwrap_or(std::ptr::null_mut()),
         icon_png_data: icon_ptr,
         icon_png_len: icon_len,
+        icon_bg_argb: info.icon_bg_argb,
         valid: true,
     }
 }

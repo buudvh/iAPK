@@ -8,6 +8,7 @@ pub struct ParsedApk {
     pub app_label: String,
     pub version_name: String,
     pub icon_png: Vec<u8>,
+    pub icon_bg_argb: u32,
 }
 
 fn rd16(d: &[u8], o: usize) -> u16 {
@@ -281,7 +282,7 @@ fn resolve_arsc(arsc: &[u8], res_id: u32, want_file: bool) -> Option<String> {
 
 /// Adaptive icon XML (binary AXML): the <foreground android:drawable="@...">
 /// resource id, if present.
-fn adaptive_foreground_res(data: &[u8]) -> u32 {
+fn adaptive_layer_res(data: &[u8], want_tag: &str) -> u32 {
     if data.len() < 8 || rd16(data, 0) != 0x0003 {
         return 0;
     }
@@ -300,7 +301,7 @@ fn adaptive_foreground_res(data: &[u8]) -> u32 {
         } else if ctype == 0x0102 && hlen + 20 <= chunk.len() {
             let name_idx = rd32(chunk, hlen + 4) as usize;
             let tag = strings.get(name_idx).map(|s| s.as_str()).unwrap_or("");
-            if tag == "foreground" {
+            if tag == want_tag {
                 let attr_start = rd16(chunk, hlen + 8) as usize;
                 let attr_size = rd16(chunk, hlen + 10) as usize;
                 let attr_count = rd16(chunk, hlen + 12) as usize;
@@ -313,6 +314,63 @@ fn adaptive_foreground_res(data: &[u8]) -> u32 {
                         return rd32(chunk, ao + 16);
                     }
                 }
+            }
+        }
+        pos += clen;
+    }
+    0
+}
+
+
+/// Resolve a color resource id to ARGB, if it is a plain color value.
+fn resolve_arsc_color(arsc: &[u8], res_id: u32) -> u32 {
+    // Walk like resolve_arsc but accept color value types 0x1c..=0x1f.
+    if arsc.len() < 12 || rd16(arsc, 0) != 0x0002 {
+        return 0;
+    }
+    let pkg_id = (res_id >> 24) as u8;
+    let type_id = ((res_id >> 16) & 0xff) as u8;
+    let entry_id = (res_id & 0xffff) as usize;
+    let mut pos = rd16(arsc, 2) as usize;
+    while pos + 8 <= arsc.len() {
+        let ctype = rd16(arsc, pos);
+        let clen = rd32(arsc, pos + 4) as usize;
+        if clen < 8 || pos + clen > arsc.len() {
+            break;
+        }
+        let chunk = &arsc[pos..pos + clen];
+        if ctype == 0x0200 && chunk.len() > 12 && rd32(chunk, 8) as u8 == pkg_id {
+            let mut p = rd16(chunk, 2) as usize;
+            while p + 8 <= chunk.len() {
+                let t = rd16(chunk, p);
+                let l = rd32(chunk, p + 4) as usize;
+                if l < 8 || p + l > chunk.len() {
+                    break;
+                }
+                if t == 0x0201 {
+                    let tc = &chunk[p..p + l];
+                    if tc.len() >= 20 && tc[8] == type_id {
+                        let count = rd32(tc, 12) as usize;
+                        let entries_start = rd32(tc, 16) as usize;
+                        let header = rd16(tc, 2) as usize;
+                        if entry_id < count {
+                            let off_pos = header + entry_id * 4;
+                            if off_pos + 4 <= tc.len() {
+                                let rel = rd32(tc, off_pos);
+                                if rel != 0xffff_ffff {
+                                    let e = entries_start + rel as usize;
+                                    if e + 16 <= tc.len() && rd16(tc, e + 2) & 1 == 0 {
+                                        let vtype = tc[e + 11];
+                                        if (0x1c..=0x1f).contains(&vtype) {
+                                            return rd32(tc, e + 12);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                p += l;
             }
         }
         pos += clen;
@@ -406,6 +464,7 @@ fn inspect_apk_bytes(bytes: &[u8], fallback_name: &str) -> Option<ParsedApk> {
             // Prefer the manifest icon resource (exact file via arsc);
             // fall back to the best-scoring launcher PNG in the zip.
             let mut icon_png = Vec::new();
+            let mut icon_bg_argb = 0u32;
             if icon_res != 0 {
                 if let Some(a) = &arsc {
                     if let Some(path) = resolve_arsc(a, icon_res, true) {
@@ -414,7 +473,11 @@ fn inspect_apk_bytes(bytes: &[u8], fallback_name: &str) -> Option<ParsedApk> {
                         } else if path.ends_with(".xml") {
                             // adaptive icon: follow <foreground> drawable
                             if let Some(xml) = z.read(&path) {
-                                let fg = adaptive_foreground_res(&xml);
+                                let fg = adaptive_layer_res(&xml, "foreground");
+                                let bg = adaptive_layer_res(&xml, "background");
+                                if bg != 0 {
+                                    icon_bg_argb = resolve_arsc_color(a, bg);
+                                }
                                 if fg != 0 {
                                     if let Some(fg_path) = resolve_arsc(a, fg, true) {
                                         if fg_path.ends_with(".png") || fg_path.ends_with(".webp") {
@@ -461,6 +524,7 @@ fn inspect_apk_bytes(bytes: &[u8], fallback_name: &str) -> Option<ParsedApk> {
                     version
                 },
                 icon_png,
+                icon_bg_argb,
             })
         })
     };

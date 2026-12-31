@@ -95,6 +95,7 @@ typedef struct IapkApkInfo {
     char *version_name;
     uint8_t *icon_png_data;
     size_t icon_png_len;
+    uint32_t icon_bg_argb;
     bool valid;
 } IapkApkInfo;
 

@@ -53,6 +53,31 @@ final class APKLibraryStore: ObservableObject {
         return copied
     }
 
+
+    /// Adaptive icons ship a transparent foreground over a background
+    /// color; composite them so the library shows the real icon.
+    static func compositedIcon(_ data: Data, bgARGB: UInt32) -> Data {
+        guard bgARGB != 0, let fg = UIImage(data: data) else { return data }
+        let a = CGFloat((bgARGB >> 24) & 0xff) / 255
+        let bg = UIColor(
+            red: CGFloat((bgARGB >> 16) & 0xff) / 255,
+            green: CGFloat((bgARGB >> 8) & 0xff) / 255,
+            blue: CGFloat(bgARGB & 0xff) / 255,
+            alpha: a == 0 ? 1 : a)
+        let size = fg.size
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let img = renderer.image { ctx in
+            bg.setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            // foreground is designed for the centre 72/108 of the canvas
+            let inset = size.width * 18 / 108
+            fg.draw(in: CGRect(x: -inset, y: -inset,
+                               width: size.width + inset * 2,
+                               height: size.height + inset * 2))
+        }
+        return img.pngData() ?? data
+    }
+
     func iconImage(for app: InstalledAPK) -> UIImage? {
         guard let name = app.iconFileName else { return nil }
         let url = iconsURL.appendingPathComponent(name)
@@ -140,7 +165,7 @@ final class APKLibraryStore: ObservableObject {
 
             var iconFileName: String?
             if rawInfo.valid, let iconPtr = rawInfo.icon_png_data, rawInfo.icon_png_len > 0 {
-                let iconData = Data(bytes: iconPtr, count: rawInfo.icon_png_len)
+                let iconData = Self.compositedIcon(Data(bytes: iconPtr, count: rawInfo.icon_png_len), bgARGB: rawInfo.icon_bg_argb)
                 if UIImage(data: iconData) != nil {
                     let name = "\(id.uuidString).png"
                     try? iconData.write(to: iconsURL.appendingPathComponent(name), options: .atomic)
@@ -257,7 +282,7 @@ final class APKLibraryStore: ObservableObject {
                 }
             }
             if let iconPtr = raw.icon_png_data, raw.icon_png_len > 0 {
-                let data = Data(bytes: iconPtr, count: raw.icon_png_len)
+                let data = Self.compositedIcon(Data(bytes: iconPtr, count: raw.icon_png_len), bgARGB: raw.icon_bg_argb)
                 if UIImage(data: data) != nil {
                     let name = "\(apps[i].id.uuidString).png"
                     let url = iconsURL.appendingPathComponent(name)
