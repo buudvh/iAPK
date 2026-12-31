@@ -32,6 +32,17 @@ final class WebEngineHost: NSObject {
             super.init()
             web.navigationDelegate = self
             web.uiDelegate = self
+            // takeSnapshot of a WKWebView outside the window returns a
+            // blank image, so park it in the key window, invisible and
+            // behind everything.
+            web.alpha = 0.01
+            web.isUserInteractionEnabled = false
+            if let window = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene })
+                .flatMap({ $0.windows })
+                .first(where: { $0.isKeyWindow }) ?? UIApplication.shared.windows.first {
+                window.insertSubview(web, at: 0)
+            }
             cfg.userContentController.add(self, name: "androidSay")
             let bridge = WKUserScript(
                 source: "window.__android_say=function(p){window.webkit.messageHandlers.androidSay.postMessage(String(p))};",
@@ -181,9 +192,10 @@ final class WebEngineHost: NSObject {
         case "shut":
             guard parts.count > 1, let n = Int(parts[1]) else { return }
             pages[n]?.stopCast()
+            pages[n]?.web.removeFromSuperview()
             pages[n] = nil
         case "quit":
-            for p in pages.values { p.stopCast() }
+            for p in pages.values { p.stopCast(); p.web.removeFromSuperview() }
             pages.removeAll()
         case "send":
             guard parts.count > 2, let n = Int(parts[1]), let page = pages[n] else { return }

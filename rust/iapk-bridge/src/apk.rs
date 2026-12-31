@@ -278,8 +278,50 @@ fn resolve_arsc(arsc: &[u8], res_id: u32, want_file: bool) -> Option<String> {
     best.map(|(_, v)| v)
 }
 
+
+/// Adaptive icon XML (binary AXML): the <foreground android:drawable="@...">
+/// resource id, if present.
+fn adaptive_foreground_res(data: &[u8]) -> u32 {
+    if data.len() < 8 || rd16(data, 0) != 0x0003 {
+        return 0;
+    }
+    let mut strings: Vec<String> = Vec::new();
+    let mut pos = 8usize;
+    while pos + 8 <= data.len() {
+        let ctype = rd16(data, pos);
+        let hlen = rd16(data, pos + 2) as usize;
+        let clen = rd32(data, pos + 4) as usize;
+        if clen < 8 || pos + clen > data.len() {
+            break;
+        }
+        let chunk = &data[pos..pos + clen];
+        if ctype == 0x0001 {
+            strings = parse_string_pool(chunk);
+        } else if ctype == 0x0102 && hlen + 20 <= chunk.len() {
+            let name_idx = rd32(chunk, hlen + 4) as usize;
+            let tag = strings.get(name_idx).map(|s| s.as_str()).unwrap_or("");
+            if tag == "foreground" {
+                let attr_start = rd16(chunk, hlen + 8) as usize;
+                let attr_size = rd16(chunk, hlen + 10) as usize;
+                let attr_count = rd16(chunk, hlen + 12) as usize;
+                for i in 0..attr_count {
+                    let ao = hlen + attr_start + i * attr_size;
+                    if ao + 20 > chunk.len() {
+                        break;
+                    }
+                    if chunk[ao + 15] == 0x01 {
+                        return rd32(chunk, ao + 16);
+                    }
+                }
+            }
+        }
+        pos += clen;
+    }
+    0
+}
+
 fn score_icon_path(name: &str) -> i32 {
-    if !name.ends_with(".png") {
+    if !(name.ends_with(".png") || name.ends_with(".webp")) {
         return -1;
     }
     if !(name.starts_with("res/") || name.contains("icon") || name.contains("launcher")) {
@@ -369,6 +411,20 @@ fn inspect_apk_bytes(bytes: &[u8], fallback_name: &str) -> Option<ParsedApk> {
                     if let Some(path) = resolve_arsc(a, icon_res, true) {
                         if path.ends_with(".png") || path.ends_with(".webp") {
                             icon_png = z.read(&path).map(|c| c.into_owned()).unwrap_or_default();
+                        } else if path.ends_with(".xml") {
+                            // adaptive icon: follow <foreground> drawable
+                            if let Some(xml) = z.read(&path) {
+                                let fg = adaptive_foreground_res(&xml);
+                                if fg != 0 {
+                                    if let Some(fg_path) = resolve_arsc(a, fg, true) {
+                                        if fg_path.ends_with(".png") || fg_path.ends_with(".webp") {
+                                            icon_png = z.read(&fg_path)
+                                                .map(|c| c.into_owned())
+                                                .unwrap_or_default();
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
