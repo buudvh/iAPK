@@ -239,7 +239,7 @@ mod exec {
         #[cfg(target_os = "ios")]
         fn sys_icache_invalidate(at: *mut c_void, n: usize);
         #[cfg(any(target_os = "macos", target_os = "ios"))]
-        fn pthread_jit_write_protect_np(on: i32);
+        fn dlsym(handle: *mut c_void, name: *const u8) -> *mut c_void;
     }
     const ARENA: usize = 2 << 20;
     const MOST: usize = 4096; // blocks kept; then all go and the arena starts over
@@ -276,13 +276,22 @@ mod exec {
         }
     }
     /// Put code in the arena at `at` and make it runnable
+    /// pthread_jit_write_protect_np exists on macOS, not in the iOS SDK: look it up, and where
+    /// it is absent (StikJIT iOS) the MAP_JIT pages are simply written as they are.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    fn write_protect(on: i32) {
+        use std::sync::OnceLock;
+        static F: OnceLock<usize> = OnceLock::new();
+        let f = *F.get_or_init(|| unsafe { dlsym(-2isize as *mut c_void, b"pthread_jit_write_protect_np\0".as_ptr()) as usize });
+        if f != 0 { unsafe { std::mem::transmute::<usize, unsafe extern "C" fn(i32)>(f)(on) } }
+    }
     fn place(c: &Cache, at: usize, code: &[u32]) {
         let _ = c.jit; // read on Apple below; elsewhere the arena is simply RWX
         #[cfg(any(target_os = "macos", target_os = "ios"))]
-        if c.jit { unsafe { pthread_jit_write_protect_np(0) } }
+        if c.jit { write_protect(0) }
         unsafe { std::ptr::copy_nonoverlapping(code.as_ptr(), at as *mut u32, code.len()) }
         #[cfg(any(target_os = "macos", target_os = "ios"))]
-        if c.jit { unsafe { pthread_jit_write_protect_np(1) } }
+        if c.jit { write_protect(1) }
         flush(at, code.len() * 4);
     }
     /// Memory that may be executed, tried once: MAP_JIT first where there is such a thing (iOS
