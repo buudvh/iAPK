@@ -1,0 +1,39 @@
+name: Test ARM64 JIT (jit64)
+
+on:
+  push:
+    paths:
+      - 'vendor/tinydroid/core/src/a64/**'
+      - '.github/workflows/jit64-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  jit64-test:
+    name: jit64 tests (macOS ARM64)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-jit64-${{ hashFiles('Cargo.toml', 'vendor/tinydroid/core/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-jit64-
+
+      # The runner is Apple Silicon, so these tests translate guest arm64 and
+      # really execute the host arm64 code (MAP_JIT arena included).
+      - name: Run jit64 tests
+        run: cargo test -p tinydroid-core --lib jit64 -- --nocapture

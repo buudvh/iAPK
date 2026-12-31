@@ -125,7 +125,7 @@ impl Cpu {
 
     /// Execute up to `n` instructions.
     pub fn run(&mut self, n: u32) -> (Stop, u32) {
-        #[cfg(target_arch = "x86_64")]
+        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
         if super::jit::on() { return super::jit::run(self, n); }
         self.interpret(n)
     }
