@@ -155,7 +155,7 @@ impl tinydroid_core::gl::host::Driver for GlDriver {
     }
     fn current(&mut self, c: u64) -> bool {
         match self.callbacks.on_gl {
-            Some(cb) => unsafe { cb(self.callbacks.ctx, 2, c) } != 0,
+            Some(cb) => (unsafe { cb(self.callbacks.ctx, 2, c) }) != 0,
             None => false,
         }
     }
