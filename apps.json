@@ -14,6 +14,15 @@
       "tintColor": "#29C780",
       "versions": [
         {
+          "version": "0.1.32",
+          "buildVersion": "32",
+          "date": "2026-12-31T04:11:15Z",
+          "localizedDescription": "ui(settings): JIT ARM64 stage 1 status",
+          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-32/iAPK-0.1.32-32.ipa",
+          "size": 6357060,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.1.31",
           "buildVersion": "31",
           "date": "2026-12-31T04:01:35Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-23/iAPK-0.1.23-23.ipa",
           "size": 6346080,
           "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.22",
-          "buildVersion": "22",
-          "date": "2026-12-31T01:43:27Z",
-          "localizedDescription": "fix(web): remove stray place case from touch()",
-          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-22/iAPK-0.1.22-22.ipa",
-          "size": 6346130,
-          "minOSVersion": "15.0"
         }
       ],
-      "version": "0.1.31",
-      "versionDate": "2026-12-31T04:01:35Z",
-      "versionDescription": "fix(a64): untag store address too; fix b.eq test offset",
-      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-31/iAPK-0.1.31-31.ipa",
-      "size": 6357686,
+      "version": "0.1.32",
+      "versionDate": "2026-12-31T04:11:15Z",
+      "versionDescription": "ui(settings): JIT ARM64 stage 1 status",
+      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-32/iAPK-0.1.32-32.ipa",
+      "size": 6357060,
       "appPermissions": {}
     }
   ],
