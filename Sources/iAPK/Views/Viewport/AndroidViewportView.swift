@@ -14,6 +14,22 @@ struct AndroidViewportView: View {
     @State private var keyboardDraft = ""
     @FocusState private var isKeyboardFocused: Bool
 
+    /// Tell the web host where the guest screen is drawn so guest
+    /// WebViews (real WKWebViews) can be laid over it.
+    private func updateWebViewport(_ geo: GeometryProxy) {
+        let guest = runtime.screenSize
+        guard guest.width > 0, guest.height > 0, geo.size.width > 0 else { return }
+        let scale = min(geo.size.width / guest.width, geo.size.height / guest.height)
+        let w = guest.width * scale
+        let h = guest.height * scale
+        let origin = geo.frame(in: .global).origin
+        WebEngineHost.shared.viewportRect = CGRect(
+            x: origin.x + (geo.size.width - w) / 2,
+            y: origin.y + (geo.size.height - h) / 2,
+            width: w, height: h)
+        WebEngineHost.shared.guestSize = guest
+    }
+
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -33,7 +49,10 @@ struct AndroidViewportView: View {
                     }
                     .onAppear {
                         bootRuntime(in: geo.size)
+                        updateWebViewport(geo)
                     }
+                    .onChange(of: geo.size) { _ in updateWebViewport(geo) }
+                    .onChange(of: runtime.screenSize) { _ in updateWebViewport(geo) }
                 }
 
                 if showKeyboardBar {

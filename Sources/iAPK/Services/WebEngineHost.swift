@@ -35,13 +35,14 @@ final class WebEngineHost: NSObject {
             // takeSnapshot of a WKWebView outside the window returns a
             // blank image, so park it in the key window, invisible and
             // behind everything.
-            web.alpha = 0.01
-            web.isUserInteractionEnabled = false
+            web.alpha = 1
+            web.isUserInteractionEnabled = true
+            web.isHidden = true
             if let window = UIApplication.shared.connectedScenes
                 .compactMap({ $0 as? UIWindowScene })
                 .flatMap({ $0.windows })
                 .first(where: { $0.isKeyWindow }) ?? UIApplication.shared.windows.first {
-                window.insertSubview(web, at: 0)
+                window.addSubview(web)
             }
             cfg.userContentController.add(self, name: "androidSay")
             let bridge = WKUserScript(
@@ -169,11 +170,16 @@ final class WebEngineHost: NSObject {
 
     private var pages: [Int: Page] = [:]
     private var scale: Double = 2
+    /// Where the guest screen is drawn, in window points, and its pixel
+    /// size. Pages are real WKWebViews laid over the guest viewport
+    /// ("own" windows in the guest protocol), so no screencast is needed.
+    var viewportRect: CGRect = .zero
+    var guestSize: CGSize = CGSize(width: 720, height: 1416)
 
     /// Called on the VM thread; hops to main. Returns availability at once.
     func tell(_ cmd: String) -> Bool {
         if cmd == "there" { return true }
-        if cmd == "own" { return false }
+        if cmd == "own" { return true }
         DispatchQueue.main.async { [weak self] in self?.handle(cmd) }
         return true
     }
@@ -200,6 +206,21 @@ final class WebEngineHost: NSObject {
         case "send":
             guard parts.count > 2, let n = Int(parts[1]), let page = pages[n] else { return }
             send(page, parts[2])
+        case "place":
+            // place N spotL spotT spotR spotB partL partT partR partB seen
+            let nums = cmd.split(separator: " ").compactMap { Double($0) }
+            guard nums.count >= 10, let page = pages[Int(nums[0])] else { return }
+            let seen = nums[9] != 0
+            page.web.isHidden = !seen
+            guard seen, viewportRect.width > 0, guestSize.width > 0 else { return }
+            let sx = viewportRect.width / guestSize.width
+            let sy = viewportRect.height / guestSize.height
+            page.web.frame = CGRect(
+                x: viewportRect.minX + nums[1] * sx,
+                y: viewportRect.minY + nums[2] * sy,
+                width: max(1, (nums[3] - nums[1]) * sx),
+                height: max(1, (nums[4] - nums[2]) * sy))
+            page.web.superview?.bringSubviewToFront(page.web)
         default:
             break
         }
@@ -357,6 +378,21 @@ final class WebEngineHost: NSObject {
                 page.web.evaluateJavaScript(
                     "(()=>{const e=document.elementFromPoint(\(x),\(y));if(e){e.dispatchEvent(new TouchEvent('touchend',{bubbles:true,changedTouches:[new Touch({identifier:0,target:e,clientX:\(x),clientY:\(y)})]}));e.focus&&e.focus();e.click&&e.click()}})()")
             }
+        case "place":
+            // place N spotL spotT spotR spotB partL partT partR partB seen
+            let nums = cmd.split(separator: " ").compactMap { Double($0) }
+            guard nums.count >= 10, let page = pages[Int(nums[0])] else { return }
+            let seen = nums[9] != 0
+            page.web.isHidden = !seen
+            guard seen, viewportRect.width > 0, guestSize.width > 0 else { return }
+            let sx = viewportRect.width / guestSize.width
+            let sy = viewportRect.height / guestSize.height
+            page.web.frame = CGRect(
+                x: viewportRect.minX + nums[1] * sx,
+                y: viewportRect.minY + nums[2] * sy,
+                width: max(1, (nums[3] - nums[1]) * sx),
+                height: max(1, (nums[4] - nums[2]) * sy))
+            page.web.superview?.bringSubviewToFront(page.web)
         default:
             break
         }
