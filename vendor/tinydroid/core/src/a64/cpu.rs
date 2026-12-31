@@ -99,7 +99,7 @@ impl Cpu {
     #[cfg(not(target_arch = "x86_64"))]
     #[inline(always)] pub fn ld<T: Copy + Default>(&mut self, a: u64) -> T { let mut a = a; if a.wrapping_sub(LOW) >= top() - LOW { a = self.far(a); if a == 0 { return T::default(); } } unsafe { (a as usize as *const T).read_unaligned() } }
     #[cfg(not(target_arch = "x86_64"))]
-    #[inline(always)] pub fn st<T: Copy>(&mut self, a: u64, v: T) { if self.bad(a) { return; } unsafe { (a as usize as *mut T).write_unaligned(v) } }
+    #[inline(always)] pub fn st<T: Copy>(&mut self, a: u64, v: T) { let mut a = a; if a.wrapping_sub(LOW) >= top() - LOW { a = self.far(a); if a == 0 { return; } } unsafe { (a as usize as *mut T).write_unaligned(v) } }
     pub fn cond(&self, c: u32) -> bool {
         let r = match c >> 1 { 0 => self.z, 1 => self.c, 2 => self.n, 3 => self.vf, 4 => self.c && !self.z, 5 => self.n == self.vf, 6 => self.n == self.vf && !self.z, _ => return true };
         r != (c & 1 != 0)

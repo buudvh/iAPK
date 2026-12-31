@@ -586,7 +586,7 @@ mod tests {
             }
             // flags that come in with the block decide its first branch
             let prog: &[u32] = &[
-                0x5400_0040, // b.eq .+8
+                0x5400_0060, // b.eq .+12
                 0xd280_0020, // mov x0, #1
                 0xd400_0001, // svc #0
                 0xd280_0040, // mov x0, #2
