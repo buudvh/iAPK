@@ -14,6 +14,15 @@
       "tintColor": "#29C780",
       "versions": [
         {
+          "version": "0.1.22",
+          "buildVersion": "22",
+          "date": "2026-12-31T01:43:27Z",
+          "localizedDescription": "fix(web): remove stray place case from touch()",
+          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-22/iAPK-0.1.22-22.ipa",
+          "size": 6346130,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.1.19",
           "buildVersion": "19",
           "date": "2026-12-31T00:57:01Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-16/iAPK-0.1.16-16.ipa",
           "size": 6297426,
           "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.15",
-          "buildVersion": "15",
-          "date": "2026-12-30T21:47:55Z",
-          "localizedDescription": "feat(advanced): WKWebView bridge step 1 + real capability status\n\nGuest ACTION_VIEW http(s) links (host command 'url ...', previously\ndropped) now open in a WKWebView overlay inside iAPK. Advanced section\nshows measured status: Metal device, JIT availability probe, instead of\nroadmap labels. In-app android.webkit over WKWebView (CDP emulation) and\nANGLE GLES remain next steps.",
-          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-15/iAPK-0.1.15-15.ipa",
-          "size": 6297423,
-          "minOSVersion": "15.0"
         }
       ],
-      "version": "0.1.19",
-      "versionDate": "2026-12-31T00:57:01Z",
-      "versionDescription": "fix(web,apk): park WKWebView in window for snapshots; adaptive icon foreground\n\ntakeSnapshot of an offscreen WKWebView returns a blank image, so guest\nWebView stayed white even after the JSON prefix fix. Park each page's\nWKWebView invisible (alpha 0.01, no interaction) at the back of the key\nwindow; remove on shut/quit.\n\nIcon: follow adaptive-icon XML <foreground> drawable through arsc, and\naccept .webp in the launcher-icon fallback scoring.",
-      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-19/iAPK-0.1.19-19.ipa",
-      "size": 6339140,
+      "version": "0.1.22",
+      "versionDate": "2026-12-31T01:43:27Z",
+      "versionDescription": "fix(web): remove stray place case from touch()",
+      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-22/iAPK-0.1.22-22.ipa",
+      "size": 6346130,
       "appPermissions": {}
     }
   ],
