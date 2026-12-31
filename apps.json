@@ -14,6 +14,15 @@
       "tintColor": "#29C780",
       "versions": [
         {
+          "version": "0.1.19",
+          "buildVersion": "19",
+          "date": "2026-12-31T00:57:01Z",
+          "localizedDescription": "fix(web,apk): park WKWebView in window for snapshots; adaptive icon foreground\n\ntakeSnapshot of an offscreen WKWebView returns a blank image, so guest\nWebView stayed white even after the JSON prefix fix. Park each page's\nWKWebView invisible (alpha 0.01, no interaction) at the back of the key\nwindow; remove on shut/quit.\n\nIcon: follow adaptive-icon XML <foreground> drawable through arsc, and\naccept .webp in the launcher-icon fallback scoring.",
+          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-19/iAPK-0.1.19-19.ipa",
+          "size": 6339140,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.1.18",
           "buildVersion": "18",
           "date": "2026-12-31T00:42:07Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-15/iAPK-0.1.15-15.ipa",
           "size": 6297423,
           "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.14",
-          "buildVersion": "14",
-          "date": "2026-12-30T21:28:10Z",
-          "localizedDescription": "feat: version 0.1.<build> per build, shared Download folder import/export\n\nAPKs only see guest /sdcard, never iOS folders outside the sandbox.\nSettings now copies picked files/folders into /sdcard/Download and can\nshare that folder back out. Marketing version follows the build number\ninstead of staying 0.1.0; Settings shows the real bundle version.",
-          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-14/iAPK-0.1.14-14.ipa",
-          "size": 6287154,
-          "minOSVersion": "15.0"
         }
       ],
-      "version": "0.1.18",
-      "versionDate": "2026-12-31T00:42:07Z",
-      "versionDescription": "fix(web,apk): screencast JSON prefix + snapshot pixels; real label/icon via resources.arsc\n\nCore sniffs {\"method\":\"... and {\"id\":N,\"result\":{\"data\":\" prefixes to\nintercept screencast pictures into the guest bitmap; JSONSerialization\nkey order broke that, so WebView pages loaded (title showed) but stayed\nblank. Fix key order by hand and request snapshot width in points so\npixels match the guest bitmap size.\n\nAPK label/icon: manifest label is usually a resource reference, which\nfell back to the package tail (com.vbook.android -> 'Android') and no\nicon. Parse resources.arsc to resolve label (vi/default/en) and the\nmanifest icon file (highest density); re-inspect installed apps on load\nso existing entries pick up real name/icon.",
-      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-18/iAPK-0.1.18-18.ipa",
-      "size": 6333832,
+      "version": "0.1.19",
+      "versionDate": "2026-12-31T00:57:01Z",
+      "versionDescription": "fix(web,apk): park WKWebView in window for snapshots; adaptive icon foreground\n\ntakeSnapshot of an offscreen WKWebView returns a blank image, so guest\nWebView stayed white even after the JSON prefix fix. Park each page's\nWKWebView invisible (alpha 0.01, no interaction) at the back of the key\nwindow; remove on shut/quit.\n\nIcon: follow adaptive-icon XML <foreground> drawable through arsc, and\naccept .webp in the launcher-icon fallback scoring.",
+      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-19/iAPK-0.1.19-19.ipa",
+      "size": 6339140,
       "appPermissions": {}
     }
   ],
