@@ -53,6 +53,11 @@ typedef void (*IapkSizeCallback)(
    Answers/events go back through iapk_web_push(page, cdp_json). */
 typedef bool (*IapkWebCallback)(void *ctx, const char *cmd);
 
+/* GPU driver (guest GLES): op 0=create(share)->ctx, 1=destroy(ctx),
+   2=current(ctx)->bool, 3=is_es()->bool. Address resolves a gl* symbol. */
+typedef uint64_t (*IapkGlCallback)(void *ctx, int32_t op, uint64_t arg);
+typedef uintptr_t (*IapkGlAddressCallback)(void *ctx, const char *name);
+
 typedef struct IapkCallbacks {
     void *ctx;
     IapkFrameCallback on_frame;
@@ -61,6 +66,8 @@ typedef struct IapkCallbacks {
     IapkEventCallback on_event;
     IapkSizeCallback on_resize;
     IapkWebCallback on_web;
+    IapkGlCallback on_gl;
+    IapkGlAddressCallback on_gl_address;
 } IapkCallbacks;
 
 typedef struct IapkConfig {

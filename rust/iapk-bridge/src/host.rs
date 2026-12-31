@@ -134,6 +134,42 @@ pub fn process_rss_kb() -> u64 {
     }
 }
 
+
+/// Guest GLES on the host GPU driver (Swift EAGLContext / OpenGL ES 3;
+/// the same seam ANGLE-on-Metal would plug into).
+struct GlDriver {
+    callbacks: IapkCallbacks,
+}
+
+impl tinydroid_core::gl::host::Driver for GlDriver {
+    fn create(&mut self, share: u64) -> u64 {
+        match self.callbacks.on_gl {
+            Some(cb) => unsafe { cb(self.callbacks.ctx, 0, share) },
+            None => 0,
+        }
+    }
+    fn destroy(&mut self, c: u64) {
+        if let Some(cb) = self.callbacks.on_gl {
+            unsafe { cb(self.callbacks.ctx, 1, c) };
+        }
+    }
+    fn current(&mut self, c: u64) -> bool {
+        match self.callbacks.on_gl {
+            Some(cb) => unsafe { cb(self.callbacks.ctx, 2, c) } != 0,
+            None => false,
+        }
+    }
+    fn address(&mut self, n: &std::ffi::CStr) -> usize {
+        match self.callbacks.on_gl_address {
+            Some(cb) => unsafe { cb(self.callbacks.ctx, n.as_ptr()) },
+            None => 0,
+        }
+    }
+    fn es(&self) -> bool {
+        true
+    }
+}
+
 impl Host for IosHost {
     fn now(&self) -> u64 {
         self.t0.elapsed().as_nanos() as u64 + 1_000_000_000
@@ -324,6 +360,13 @@ impl Host for IosHost {
 
     fn net_quiet(&mut self) -> u64 {
         self.net.quiet()
+    }
+
+    fn gl(&mut self) -> Result<Box<dyn tinydroid_core::gl::host::Driver>, String> {
+        if self.callbacks.on_gl.is_none() {
+            return Err("no GPU driver callback".into());
+        }
+        Ok(Box::new(GlDriver { callbacks: self.callbacks }))
     }
 
     fn web(&mut self, cmd: &str) -> bool {

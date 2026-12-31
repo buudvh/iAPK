@@ -41,6 +41,9 @@ pub struct IapkCallbacks {
         Option<unsafe extern "C" fn(ctx: *mut c_void, kind: i32, payload: *const c_char)>,
     pub on_resize: Option<unsafe extern "C" fn(ctx: *mut c_void, width: i32, height: i32)>,
     pub on_web: Option<unsafe extern "C" fn(ctx: *mut c_void, cmd: *const c_char) -> bool>,
+    pub on_gl: Option<unsafe extern "C" fn(ctx: *mut c_void, op: i32, arg: u64) -> u64>,
+    pub on_gl_address:
+        Option<unsafe extern "C" fn(ctx: *mut c_void, name: *const c_char) -> usize>,
 }
 
 unsafe impl Send for IapkCallbacks {}

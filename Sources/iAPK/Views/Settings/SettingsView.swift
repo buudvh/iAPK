@@ -174,9 +174,9 @@ struct SettingsView: View {
                     advancedRow("WKWebView Bridge", icon: "safari.fill", color: .blue,
                                 status: "Link ngoài + WebView trong APK qua WKWebView")
                     advancedRow("GPU Metal (ANGLE GLES 3)", icon: "cube.transparent.fill", color: .cyan,
-                                status: "\(AdvancedCapabilities.metalDeviceName) · GLES guest vẫn phần mềm")
+                                status: "\(AdvancedCapabilities.metalDeviceName) · GLES guest qua GPU (OpenGL ES 3)")
                     advancedRow("Tăng tốc StikJIT (ARM64)", icon: "bolt.fill", color: .yellow,
-                                status: AdvancedCapabilities.jitAvailable ? "JIT khả dụng" : "Chưa có JIT (LiveContainer thường)")
+                                status: AdvancedCapabilities.jitAvailable ? "JIT khả dụng (lõi chưa có codegen ARM64)" : "Chưa có JIT (LiveContainer thường)")
                 }
 
                 Section {

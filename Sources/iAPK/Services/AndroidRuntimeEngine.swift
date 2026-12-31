@@ -201,6 +201,13 @@ final class AndroidRuntimeEngine: ObservableObject {
             on_web: { _, cmdPtr in
                 let cmd = cmdPtr.map { String(cString: $0) } ?? ""
                 return WebEngineHost.shared.tell(cmd)
+            },
+            on_gl: { _, op, arg in
+                GLDriverHost.shared.call(op: op, arg: arg)
+            },
+            on_gl_address: { _, namePtr in
+                let name = namePtr.map { String(cString: $0) } ?? ""
+                return GLDriverHost.shared.address(name)
             }
         )
 
