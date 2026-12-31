@@ -378,21 +378,6 @@ final class WebEngineHost: NSObject {
                 page.web.evaluateJavaScript(
                     "(()=>{const e=document.elementFromPoint(\(x),\(y));if(e){e.dispatchEvent(new TouchEvent('touchend',{bubbles:true,changedTouches:[new Touch({identifier:0,target:e,clientX:\(x),clientY:\(y)})]}));e.focus&&e.focus();e.click&&e.click()}})()")
             }
-        case "place":
-            // place N spotL spotT spotR spotB partL partT partR partB seen
-            let nums = cmd.split(separator: " ").compactMap { Double($0) }
-            guard nums.count >= 10, let page = pages[Int(nums[0])] else { return }
-            let seen = nums[9] != 0
-            page.web.isHidden = !seen
-            guard seen, viewportRect.width > 0, guestSize.width > 0 else { return }
-            let sx = viewportRect.width / guestSize.width
-            let sy = viewportRect.height / guestSize.height
-            page.web.frame = CGRect(
-                x: viewportRect.minX + nums[1] * sx,
-                y: viewportRect.minY + nums[2] * sy,
-                width: max(1, (nums[3] - nums[1]) * sx),
-                height: max(1, (nums[4] - nums[2]) * sy))
-            page.web.superview?.bringSubviewToFront(page.web)
         default:
             break
         }
