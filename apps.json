@@ -14,6 +14,15 @@
       "tintColor": "#29C780",
       "versions": [
         {
+          "version": "0.1.30",
+          "buildVersion": "30",
+          "date": "2026-12-31T03:48:04Z",
+          "localizedDescription": "fix(jit64): dlsym pthread_jit_write_protect_np (absent in iOS SDK)",
+          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-30/iAPK-0.1.30-30.ipa",
+          "size": 6357146,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.1.26",
           "buildVersion": "26",
           "date": "2026-12-31T02:24:18Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-19/iAPK-0.1.19-19.ipa",
           "size": 6339140,
           "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.18",
-          "buildVersion": "18",
-          "date": "2026-12-31T00:42:07Z",
-          "localizedDescription": "fix(web,apk): screencast JSON prefix + snapshot pixels; real label/icon via resources.arsc\n\nCore sniffs {\"method\":\"... and {\"id\":N,\"result\":{\"data\":\" prefixes to\nintercept screencast pictures into the guest bitmap; JSONSerialization\nkey order broke that, so WebView pages loaded (title showed) but stayed\nblank. Fix key order by hand and request snapshot width in points so\npixels match the guest bitmap size.\n\nAPK label/icon: manifest label is usually a resource reference, which\nfell back to the package tail (com.vbook.android -> 'Android') and no\nicon. Parse resources.arsc to resolve label (vi/default/en) and the\nmanifest icon file (highest density); re-inspect installed apps on load\nso existing entries pick up real name/icon.",
-          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-18/iAPK-0.1.18-18.ipa",
-          "size": 6333832,
-          "minOSVersion": "15.0"
         }
       ],
-      "version": "0.1.26",
-      "versionDate": "2026-12-31T02:24:18Z",
-      "versionDescription": "fix(gl): EAGLSharegroup optional handling",
-      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-26/iAPK-0.1.26-26.ipa",
-      "size": 6349421,
+      "version": "0.1.30",
+      "versionDate": "2026-12-31T03:48:04Z",
+      "versionDescription": "fix(jit64): dlsym pthread_jit_write_protect_np (absent in iOS SDK)",
+      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-30/iAPK-0.1.30-30.ipa",
+      "size": 6357146,
       "appPermissions": {}
     }
   ],
