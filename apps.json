@@ -14,6 +14,15 @@
       "tintColor": "#29C780",
       "versions": [
         {
+          "version": "0.1.26",
+          "buildVersion": "26",
+          "date": "2026-12-31T02:24:18Z",
+          "localizedDescription": "fix(gl): EAGLSharegroup optional handling",
+          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-26/iAPK-0.1.26-26.ipa",
+          "size": 6349421,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.1.23",
           "buildVersion": "23",
           "date": "2026-12-31T01:55:36Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-18/iAPK-0.1.18-18.ipa",
           "size": 6333832,
           "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.1.17",
-          "buildVersion": "17",
-          "date": "2026-12-31T00:13:11Z",
-          "localizedDescription": "feat(web): guest android.webkit on WKWebView (CDP subset emulation)\n\nBridge gains on_web callback + iapk_web_push queue; Host::web/web_said\nwire tinydroid.WebEngine to Swift WebEngineHost: offscreen WKWebView per\npage, navigation/lifecycle events, Runtime.evaluate, __android_say\nbinding, screencast via periodic snapshots, touch/key/text synthesized\nas DOM events, screenshot/PDF, JS dialogs. Fetch interception is not\nemulated (shouldInterceptRequest not called).",
-          "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-17/iAPK-0.1.17-17.ipa",
-          "size": 6326278,
-          "minOSVersion": "15.0"
         }
       ],
-      "version": "0.1.23",
-      "versionDate": "2026-12-31T01:55:36Z",
-      "versionDescription": "fix(apk): icon resolve prefers raster over anydpi adaptive XML\n\nanydpi config density is 65534, so resolve_arsc picked the adaptive-icon\nXML over xxxhdpi PNG variants of the same resource and vBook fell back\nto a letter icon. Score raster extensions first and ignore the anydpi\ndensity sentinel; also accept any mipmap raster in the fallback scan.",
-      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-23/iAPK-0.1.23-23.ipa",
-      "size": 6346080,
+      "version": "0.1.26",
+      "versionDate": "2026-12-31T02:24:18Z",
+      "versionDescription": "fix(gl): EAGLSharegroup optional handling",
+      "downloadURL": "https://github.com/buudvh/iAPK/releases/download/build-26/iAPK-0.1.26-26.ipa",
+      "size": 6349421,
       "appPermissions": {}
     }
   ],
