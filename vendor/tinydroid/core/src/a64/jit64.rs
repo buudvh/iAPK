@@ -521,7 +521,7 @@ mod tests {
             let (sb, kb) = b.interpret(100_000);
             assert_eq!(sa, sb);
             assert_eq!(ka, kb, "instructions counted");
-            assert_eq!(a.x, b.x);
+            assert_eq!(a.x, b.x, "jit x={:x?} interp x={:x?}", a.x, b.x);
             assert_eq!(a.sp, b.sp);
             assert_eq!(a.pc, b.pc);
             assert_eq!((a.n, a.z, a.c, a.vf), (b.n, b.z, b.c, b.vf));
@@ -571,7 +571,7 @@ mod tests {
             if let Some((a, _)) = both(W32, |_, _| {}) {
                 assert_eq!(a.x[1], 0); // add w1 wraps and zero-extends
                 assert_eq!(a.x[3], 27);
-                assert_eq!(a.x[4], 3 ^ (3u64.rotate_right(1)));
+                assert_eq!(a.x[4], 3 ^ (3u64.rotate_right(1)), "x4={:x}", a.x[4]);
                 assert_eq!(a.x[5], 0xffff_ffff);
                 assert!(a.n && !a.z && !a.c && !a.vf); // ands w5
             }
